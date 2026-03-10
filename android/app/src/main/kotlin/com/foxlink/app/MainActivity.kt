@@ -1,4 +1,4 @@
-package com.example.fox_link_app
+package com.foxlink.app
 
 import io.flutter.embedding.android.FlutterActivity
 
