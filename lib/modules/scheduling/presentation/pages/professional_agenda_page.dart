@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'package:fox_link_app/debug_log.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
@@ -19,7 +21,6 @@ import 'package:fox_link_app/modules/scheduling/domain/usecases/reject_appointme
 import 'package:fox_link_app/modules/scheduling/domain/usecases/get_manual_blocks_by_period_usecase.dart';
 import 'package:fox_link_app/modules/scheduling/domain/usecases/get_monthly_agenda_stats_usecase.dart' show GetMonthlyAgendaStatsUseCase, DayAgendaStats;
 import 'package:fox_link_app/shared/widgets/app_button.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/widgets/appointment_block.dart';
 import 'package:fox_link_app/modules/scheduling/presentation/widgets/agenda_create_appointment_sheet.dart';
 import 'package:fox_link_app/modules/professionals/presentation/pages/admin_team_list_page.dart';
 import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/professional_waiting_list_section.dart';
@@ -27,6 +28,7 @@ import 'package:fox_link_app/modules/professionals/infra/datasources/professiona
 import 'package:fox_link_app/modules/availability/domain/usecases/get_professional_availability.dart';
 import 'package:fox_link_app/modules/availability/domain/entities/availability.dart';
 import 'package:fox_link_app/modules/availability/domain/repositories/availability_repository.dart';
+import 'package:fox_link_app/modules/scheduling/presentation/widgets/appointment_block.dart' show AppointmentDragPayload;
 import 'package:fox_link_app/modules/tenant/domain/entities/tenant_config.dart';
 import 'package:fox_link_app/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
 
@@ -74,7 +76,13 @@ class _ProfessionalAgendaPageState
   final _agendaColumnKey = GlobalKey();
   final _scrollController = ScrollController();
 
-  /// Preview ao arrastar: posição onde o bloco será solto
+  /// Mesmo padrÃ£o da agenda admin: _load() com call(), sem stream (funciona na web)
+  bool _agendaLoading = true;
+  Availability? _agendaAvailability;
+  List<TimeGridBlock> _agendaBlocks = [];
+  List<ManualBlock> _agendaManualBlocks = [];
+
+  /// Preview ao arrastar: posiÃ§Ã£o onde o bloco serÃ¡ solto
   int? _dragPreviewStartMinutes;
   int? _dragPreviewDurationMinutes;
 
@@ -84,7 +92,7 @@ class _ProfessionalAgendaPageState
   @override
   void initState() {
     super.initState();
-    _invalidateAgendaCache();
+    _loadAgenda();
   }
 
   @override
@@ -99,7 +107,7 @@ class _ProfessionalAgendaPageState
     super.didUpdateWidget(oldWidget);
 
     if (widget.isActive && !oldWidget.isActive) {
-      _invalidateAgendaCache();
+      _loadAgenda();
       if (widget.initialDate != null) {
         selectedDate = DateTime(
           widget.initialDate!.year,
@@ -124,7 +132,7 @@ class _ProfessionalAgendaPageState
   String? get _effectiveProfessionalId =>
       widget.professionalIdOverride ?? _session.professionalId;
 
-  /// Resolve professionalId (com retry para web/Firebase quando sessão demora a hidratar)
+  /// Resolve professionalId (com retry para web/Firebase quando sessÃ£o demora a hidratar)
   Future<String?> _resolveProfessionalId() async {
     var professionalId = _effectiveProfessionalId;
     if (professionalId != null) return professionalId;
@@ -132,6 +140,13 @@ class _ProfessionalAgendaPageState
     for (var attempt = 0; attempt < 3; attempt++) {
       if (attempt > 0) await Future.delayed(Duration(milliseconds: 300 * attempt));
       final prof = await _professionalRemote.getProfessionalByUid(_session.uid!);
+      // #region agent log
+      debugLog('professional_agenda_page:_resolveProfessionalId', 'getProfessionalByUid', {
+        'attempt': attempt,
+        'profNull': prof == null,
+        'profId': prof?['id'],
+      }, hypothesisId: 'H1');
+      // #endregion
       if (prof != null && prof['id'] != null) {
         professionalId = prof['id'] as String;
         _session.setProfessionalId(professionalId);
@@ -141,84 +156,498 @@ class _ProfessionalAgendaPageState
     return null;
   }
 
-  /// Carrega blocos igual ao admin: usa call() com Source.server (mesmo fluxo que funciona no admin)
-  Stream<Map<String, dynamic>> _agendaStream() async* {
+  /// Igual Ã  agenda admin: usa call() direto, sem stream (funciona na web).
+  Future<void> _loadAgenda() async {
+    // #region agent log
+    debugLog('professional_agenda_page:_loadAgenda', 'entry', {
+      'tenantId': _session.tenantId,
+      'professionalId': _session.professionalId,
+      'uid': _session.uid,
+      'selectedDate': selectedDate.toIso8601String(),
+    }, hypothesisId: 'H2_H4');
+    // #endregion
     final professionalId = await _resolveProfessionalId();
+    // #region agent log
+    debugLog('professional_agenda_page:_loadAgenda', 'after resolve', {
+      'professionalId': professionalId,
+    }, hypothesisId: 'H1');
+    // #endregion
     if (professionalId == null) {
-      yield {'availability': null, 'blocks': [], 'manualBlocks': <ManualBlock>[]};
+      // #region agent log
+      debugLog('professional_agenda_page:_loadAgenda', 'early return: professionalId null', {}, hypothesisId: 'H1');
+      // #endregion
+      if (mounted) setState(() {
+        _agendaLoading = false;
+        _agendaAvailability = null;
+        _agendaBlocks = [];
+        _agendaManualBlocks = [];
+      });
       return;
     }
 
-    final daysSinceSunday = selectedDate.weekday == 7 ? 0 : selectedDate.weekday;
-    final weekStart = selectedDate.subtract(Duration(days: daysSinceSunday));
+    if (mounted) setState(() => _agendaLoading = true);
+    try {
+      final daysSinceSunday = selectedDate.weekday == 7 ? 0 : selectedDate.weekday;
+      final weekStart = selectedDate.subtract(Duration(days: daysSinceSunday));
 
-    final dailyOverride = await _availabilityRepo.getDailyOverride(
-      professionalId: professionalId,
-      date: selectedDate,
-    );
-    Availability? todayAvailability;
-
-    if (dailyOverride != null && dailyOverride.shifts.isNotEmpty) {
-      todayAvailability = Availability(
-        id: dailyOverride.id,
-        professionalId: dailyOverride.professionalId,
-        weekday: selectedDate.weekday,
-        isActive: true,
-        shifts: dailyOverride.shifts,
-        slotIntervalMinutes: dailyOverride.slotIntervalMinutes,
-        breakTimes: const [],
+      final dailyOverride = await _availabilityRepo.getDailyOverride(
+        professionalId: professionalId,
+        date: selectedDate,
       );
-    }
-    if (todayAvailability == null) {
-      final list = await _availabilityUseCase(professionalId);
-      final byWeekday = {for (final a in list) a.weekday: a};
-      todayAvailability = byWeekday[selectedDate.weekday];
-    }
-    if (todayAvailability == null || !todayAvailability.isActive || todayAvailability.shifts.isEmpty) {
-      final tenantId = _session.tenantId;
-      if (tenantId != null) {
-        final config = await _getTenantConfig(tenantId);
-        todayAvailability ??= _availabilityFromTenantConfig(config, selectedDate.weekday);
+      Availability? todayAvailability;
+
+      if (dailyOverride != null && dailyOverride.shifts.isNotEmpty) {
+        todayAvailability = Availability(
+          id: dailyOverride.id,
+          professionalId: dailyOverride.professionalId,
+          weekday: selectedDate.weekday,
+          isActive: true,
+          shifts: dailyOverride.shifts,
+          slotIntervalMinutes: dailyOverride.slotIntervalMinutes,
+          breakTimes: const [],
+        );
       }
-    }
+      if (todayAvailability == null) {
+        final list = await _availabilityUseCase(professionalId);
+        final byWeekday = {for (final a in list) a.weekday: a};
+        todayAvailability = byWeekday[selectedDate.weekday];
+      }
+      if (todayAvailability == null || !todayAvailability.isActive || todayAvailability.shifts.isEmpty) {
+        final tenantId = _session.tenantId;
+        if (tenantId != null) {
+          final config = await _getTenantConfig(tenantId);
+          todayAvailability ??= _availabilityFromTenantConfig(config, selectedDate.weekday);
+        }
+      }
 
-    final manualBlocks = await _getManualBlocksUseCase(
-      professionalId: professionalId,
-      start: weekStart,
-      end: weekStart.add(const Duration(days: 7)),
-    );
+      final manualBlocks = await _getManualBlocksUseCase(
+        professionalId: professionalId,
+        start: weekStart,
+        end: weekStart.add(const Duration(days: 7)),
+      );
 
-    // Igual ao admin: usa call() (fetch direto no servidor) para carregamento inicial
-    final allBlocks = await _timeGridUseCase(
-      professionalId: professionalId,
-      referenceDate: selectedDate,
-      tenantId: _session.tenantId,
-    );
-    final blocksForDay = allBlocks.where((b) => b.weekday == selectedDate.weekday).toList();
+      // Igual ao admin: call() direto no servidor (sem stream)
+      final allBlocks = await _timeGridUseCase(
+        professionalId: professionalId,
+        referenceDate: selectedDate,
+        tenantId: _session.tenantId,
+      );
+      final blocksForDay = allBlocks.where((b) => b.weekday == selectedDate.weekday).toList();
+      // #region agent log
+      debugLog('professional_agenda_page:_loadAgenda', 'timeGrid result', {
+        'allBlocksCount': allBlocks.length,
+        'blocksForDayCount': blocksForDay.length,
+        'tenantId': _session.tenantId,
+      }, hypothesisId: 'H3');
+      // #endregion
 
-    yield {
-      'availability': todayAvailability,
-      'blocks': blocksForDay,
-      'manualBlocks': manualBlocks,
-    };
-
-    // Stream em tempo real para atualizações (opcional)
-    await for (final blocks in _timeGridUseCase.stream(
-      professionalId: professionalId,
-      referenceDate: selectedDate,
-      tenantId: _session.tenantId,
-    )) {
-      yield {
-        'availability': todayAvailability,
-        'blocks': blocks.where((b) => b.weekday == selectedDate.weekday).toList(),
-        'manualBlocks': manualBlocks,
-      };
+      if (mounted) {
+        setState(() {
+          _agendaLoading = false;
+          _agendaAvailability = todayAvailability;
+          _agendaBlocks = blocksForDay;
+          _agendaManualBlocks = manualBlocks;
+        });
+      }
+    } catch (e, st) {
+      // #region agent log
+      debugLog('professional_agenda_page:_loadAgenda', 'catch', {
+        'error': e.toString(),
+        'stackTrace': st.toString().split('\n').take(5).join(' | '),
+      }, hypothesisId: 'H5');
+      // #endregion
+      if (mounted) setState(() => _agendaLoading = false);
     }
   }
 
-  void _invalidateAgendaCache() {}
+  Widget _buildAgendaBody({
+    required Availability? availability,
+    required List<TimeGridBlock> blocks,
+    required List<ManualBlock> manualBlocks,
+  }) {
+    final hasValidAvailability = availability != null &&
+        availability.isActive &&
+        availability.shifts.isNotEmpty;
 
-  /// Cria Availability a partir dos horários do salão quando o profissional não tem disponibilidade.
+    int minStart;
+    int maxEnd;
+    List<TimeRange> breaks;
+
+    int availMin = 7 * 60;
+    int availMax = 20 * 60;
+    if (hasValidAvailability) {
+      final shifts = availability.shifts;
+      availMin = shifts.map((s) => s.startMinutes).reduce((a, b) => a < b ? a : b);
+      availMax = shifts.map((s) => s.endMinutes).reduce((a, b) => a > b ? a : b);
+      breaks = availability.breakTimes;
+    } else {
+      breaks = [];
+    }
+
+    int blockMin = 24 * 60;
+    int blockMax = 0;
+    for (final b in blocks) {
+      final start = b.startMinutes;
+      final end = start + b.durationMinutes;
+      if (start < blockMin) blockMin = start;
+      if (end > blockMax) blockMax = end;
+    }
+    final manualOnDay = manualBlocks.where((m) => _hasManualBlockOnDate(m, selectedDate)).toList();
+    final dayStart = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+    final dayEnd = dayStart.add(const Duration(days: 1));
+    for (final b in manualOnDay) {
+      final blockStart = b.start.isBefore(dayStart) ? dayStart : b.start;
+      final blockEnd = b.end.isAfter(dayEnd) ? dayEnd : b.end;
+      final startMin = blockStart.hour * 60 + blockStart.minute;
+      final endMin = blockEnd.hour * 60 + blockEnd.minute;
+      if (startMin < blockMin) blockMin = startMin;
+      if (endMin > blockMax) blockMax = endMin;
+    }
+
+    if (!hasValidAvailability && blocks.isEmpty && manualOnDay.isEmpty) {
+      return const Center(
+        child: Text(
+          "VocÃª nÃ£o atende neste dia.",
+          style: TextStyle(fontSize: 16),
+        ),
+      );
+    }
+
+    const margin = 60;
+    if (blockMax > blockMin) {
+      final rangeMin = (blockMin - margin).clamp(0, 24 * 60);
+      final rangeMax = (blockMax + margin).clamp(0, 24 * 60);
+      minStart = rangeMin < availMin ? rangeMin : availMin;
+      maxEnd = rangeMax > availMax ? rangeMax : availMax;
+      if (maxEnd - minStart < 120) {
+        maxEnd = (minStart + 120).clamp(0, 24 * 60);
+      }
+    } else {
+      minStart = availMin.clamp(0, 24 * 60);
+      maxEnd = availMax.clamp(0, 24 * 60);
+    }
+
+    if (maxEnd <= minStart) {
+      minStart = 7 * 60;
+      maxEnd = 20 * 60;
+    }
+    final totalMinutes = (maxEnd - minStart).clamp(60, 24 * 60);
+    const int slotIntervalMinutes = 30;
+    const double slotHeight = 40;
+    final slotCount = (totalMinutes / slotIntervalMinutes).ceil();
+    final baseTotalHeight = slotCount * slotHeight;
+    double scale = 1.0;
+    for (final block in blocks) {
+      final proportionalHeight = (block.durationMinutes / totalMinutes) * baseTotalHeight;
+      const minHourHeight = slotHeight * 2;
+      final blockHeight = proportionalHeight >= minHourHeight ? proportionalHeight : minHourHeight;
+      final notesLen = block.notes?.length ?? 0;
+      const baseContent = 58.0;
+      final notesContent = notesLen > 0 ? (22.0 + ((notesLen / 16).ceil() * 14.0)) : 0.0;
+      final minContentHeight = baseContent + notesContent;
+      if (minContentHeight > blockHeight) {
+        final s = minContentHeight / blockHeight;
+        if (s > scale) scale = s;
+      }
+    }
+    final effectiveSlotHeight = slotHeight * scale;
+    final totalHeight = baseTotalHeight * scale;
+
+    return RefreshIndicator(
+      onRefresh: _loadAgenda,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SizedBox(
+          height: totalHeight,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 52,
+                child: Column(
+                  children: List.generate(
+                    slotCount,
+                    (index) {
+                      final minutes = minStart + (index * slotIntervalMinutes);
+                      final hour = minutes ~/ 60;
+                      final minute = minutes % 60;
+                      return SizedBox(
+                        height: effectiveSlotHeight,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}",
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.mutedForeground(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Expanded(
+                child: DragTarget<AppointmentDragPayload>(
+                  onMove: (details) {
+                    final payload = details.data;
+                    final box = _agendaColumnKey.currentContext?.findRenderObject() as RenderBox?;
+                    if (box == null) return;
+                    final local = box.globalToLocal(details.offset);
+                    final dy = local.dy;
+                    final totalMinutesD = totalMinutes.toDouble();
+                    if (totalHeight <= 0 || totalMinutesD <= 0) return;
+                    final minutesPerPx = totalMinutesD / totalHeight;
+                    int newStartMinutes = (minStart + (dy * minutesPerPx).round())
+                        .clamp(minStart, 24 * 60 - payload.durationMinutes).toInt();
+                    const snap = 15;
+                    newStartMinutes = (newStartMinutes / snap).round() * snap;
+                    setState(() {
+                      _dragPreviewStartMinutes = newStartMinutes;
+                      _dragPreviewDurationMinutes = payload.durationMinutes;
+                    });
+                  },
+                  onLeave: (_) {
+                    setState(() {
+                      _dragPreviewStartMinutes = null;
+                      _dragPreviewDurationMinutes = null;
+                    });
+                  },
+                  onAcceptWithDetails: (details) async {
+                    setState(() {
+                      _dragPreviewStartMinutes = null;
+                      _dragPreviewDurationMinutes = null;
+                    });
+                    final payload = details.data;
+                    final box = _agendaColumnKey.currentContext?.findRenderObject() as RenderBox?;
+                    if (box == null) return;
+                    final local = box.globalToLocal(details.offset);
+                    final dy = local.dy;
+                    final totalMinutesD = totalMinutes.toDouble();
+                    if (totalHeight <= 0 || totalMinutesD <= 0) return;
+                    final minutesPerPx = totalMinutesD / totalHeight;
+                    int newStartMinutes = (minStart + (dy * minutesPerPx).round())
+                        .clamp(minStart, 24 * 60 - payload.durationMinutes).toInt();
+                    const snap = 15;
+                    newStartMinutes = (newStartMinutes / snap).round() * snap;
+                    final newStart = DateTime(
+                      selectedDate.year,
+                      selectedDate.month,
+                      selectedDate.day,
+                      newStartMinutes ~/ 60,
+                      newStartMinutes % 60,
+                    );
+                    final newEnd = newStart.add(Duration(minutes: payload.durationMinutes));
+                    final appointment = await _schedulingRepo.getById(payload.appointmentId);
+                    if (!mounted || appointment == null) return;
+                    final oldStart = appointment.scheduledStart;
+                    final defaultMessage =
+                        'Seu horÃ¡rio de ${AppDateFormatter.friendlyDateAndTime(oldStart)} foi alterado para ${AppDateFormatter.friendlyDateAndTime(newStart)}. Por favor confirme sua disponibilidade.';
+                    final message = await showDialog<String>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (ctx) {
+                        final controller = TextEditingController(text: defaultMessage);
+                        return AlertDialog(
+                          title: const Text('Solicitar reagendamento'),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'O cliente serÃ¡ notificado. Mensagem:',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.mutedForeground(ctx),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: controller,
+                                maxLines: 3,
+                                decoration: const InputDecoration(
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cancelar'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+                              child: const Text('Confirmar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                    if (!mounted || message == null) return;
+                    try {
+                      await _rescheduleUseCase(
+                        appointment: appointment,
+                        newStart: newStart,
+                        newEnd: newEnd,
+                        message: message.isEmpty ? null : message,
+                      );
+                      if (mounted) {
+                        _loadAgenda();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Reagendamento solicitado! O cliente serÃ¡ notificado.')),
+                        );
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString())),
+                        );
+                      }
+                    }
+                  },
+                  builder: (context, candidateData, rejectedData) {
+                    return Stack(
+                      key: _agendaColumnKey,
+                      children: [
+                        if (_dragPreviewStartMinutes != null &&
+                            _dragPreviewDurationMinutes != null) ...[
+                          Positioned(
+                            top: ((_dragPreviewStartMinutes! - minStart) / totalMinutes) * totalHeight,
+                            left: 8,
+                            right: 8,
+                            height: ((_dragPreviewDurationMinutes! / totalMinutes) * totalHeight)
+                                .clamp(40.0, double.infinity),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.primary(context).withOpacity(0.25),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.primary(context).withOpacity(0.7),
+                                  width: 2,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${(_dragPreviewStartMinutes! ~/ 60).toString().padLeft(2, '0')}:${(_dragPreviewStartMinutes! % 60).toString().padLeft(2, '0')} - ${((_dragPreviewStartMinutes! + _dragPreviewDurationMinutes!) ~/ 60).toString().padLeft(2, '0')}:${((_dragPreviewStartMinutes! + _dragPreviewDurationMinutes!) % 60).toString().padLeft(2, '0')}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTapUp: (details) {
+                              final professionalId = _effectiveProfessionalId;
+                              if (professionalId == null) return;
+                              final dy = details.localPosition.dy;
+                              if (dy < 0 || dy > totalHeight) return;
+                              final totalMinutesD = totalMinutes.toDouble();
+                              if (totalMinutesD <= 0) return;
+                              final startMinutes = (minStart + (dy / totalHeight) * totalMinutesD).round();
+                              const snap = 15;
+                              final snapped = (startMinutes / snap).round() * snap;
+                              final slot = DateTime(
+                                selectedDate.year,
+                                selectedDate.month,
+                                selectedDate.day,
+                                snapped ~/ 60,
+                                snapped % 60,
+                              );
+                              _showSelectClientAndCreate(selectedDate, slot);
+                            },
+                          ),
+                        ),
+                        Column(
+                          children: List.generate(
+                            slotCount,
+                            (index) {
+                              final slotStartMinutes = minStart + index * slotIntervalMinutes;
+                              final isFullHour = slotStartMinutes % 60 == 0;
+                              return Container(
+                                height: effectiveSlotHeight,
+                                decoration: BoxDecoration(
+                                  border: isFullHour
+                                      ? Border(
+                                          top: BorderSide(
+                                            color: AppColors.border(context),
+                                            width: 0.5,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        ...breaks.map((b) {
+                          final top = ((b.startMinutes - minStart) / totalMinutes) * totalHeight;
+                          final height = ((b.endMinutes - b.startMinutes) / totalMinutes) * totalHeight;
+                          return Positioned(
+                            top: top,
+                            left: 8,
+                            right: 8,
+                            height: height.clamp(24.0, double.infinity),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.mutedForeground(context).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: AppColors.mutedForeground(context).withValues(alpha: 0.3)),
+                              ),
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Intervalo',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textPrimary(context),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          );
+                        }),
+                        ..._manualBlocksForDay(manualBlocks, selectedDate, minStart, totalMinutes, totalHeight),
+                        ...blocks.map((block) {
+                          final top = ((block.startMinutes - minStart) / totalMinutes) * totalHeight;
+                          final proportionalHeight = (block.durationMinutes / totalMinutes) * totalHeight;
+                          final minHourHeight = effectiveSlotHeight * 2;
+                          final blockHeight = proportionalHeight >= minHourHeight
+                              ? proportionalHeight
+                              : minHourHeight;
+                          return Positioned(
+                            top: top,
+                            left: 4,
+                            right: 4,
+                            height: blockHeight,
+                            child: GestureDetector(
+                              onTap: () => _showDetails(block),
+                              child: _blockChip(block),
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cria Availability a partir dos horÃ¡rios do salÃ£o quando o profissional nÃ£o tem disponibilidade.
   static Availability? _availabilityFromTenantConfig(TenantConfig config, int weekday) {
     if (!config.isOpenOnWeekday(weekday)) return null;
     final ranges = config.getOpeningRangesMinutes(weekday);
@@ -239,6 +668,7 @@ class _ProfessionalAgendaPageState
 
   void _onDaySelected(DateTime day) {
     setState(() => selectedDate = day);
+    _loadAgenda();
   }
 
   Future<void> _loadMonthlyStats() async {
@@ -258,12 +688,14 @@ class _ProfessionalAgendaPageState
     setState(() {
       selectedDate = selectedDate.subtract(const Duration(days: 7));
     });
+    _loadAgenda();
   }
 
   void _goToNextWeek() {
     setState(() {
       selectedDate = selectedDate.add(const Duration(days: 7));
     });
+    _loadAgenda();
   }
 
   void _goToPreviousMonth() {
@@ -272,6 +704,7 @@ class _ProfessionalAgendaPageState
       selectedDate = DateTime(d.year, d.month - 1, d.day.clamp(1, 28));
     });
     _loadMonthlyStats();
+    _loadAgenda();
   }
 
   void _goToNextMonth() {
@@ -280,15 +713,16 @@ class _ProfessionalAgendaPageState
       selectedDate = DateTime(d.year, d.month + 1, d.day.clamp(1, 28));
     });
     _loadMonthlyStats();
+    _loadAgenda();
   }
 
-  /// Semana começa no domingo (para seletor de dias e calendário mensal)
+  /// Semana comeÃ§a no domingo (para seletor de dias e calendário mensal)
   DateTime _weekStart(DateTime date) {
     final daysSinceSunday = date.weekday == 7 ? 0 : date.weekday;
     return date.subtract(Duration(days: daysSinceSunday));
   }
 
-  static const _dayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  static const _dayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'SÃ¡b'];
 
   Widget _buildMonthCalendar(DateTime weekStart) {
     final monthStart = DateTime(selectedDate.year, selectedDate.month, 1);
@@ -359,7 +793,7 @@ class _ProfessionalAgendaPageState
                         ),
                         if (stats != null && stats.capacityMinutes > 0)
                           Text(
-                            '${stats.appointmentCount} • ${(stats.occupancyPct).toStringAsFixed(0)}%',
+                            '${stats.appointmentCount} â€¢ ${(stats.occupancyPct).toStringAsFixed(0)}%',
                             style: TextStyle(
                               fontSize: 9,
                               color: isSelected ? AppColors.card(context) : AppColors.mutedForeground(context),
@@ -372,6 +806,121 @@ class _ProfessionalAgendaPageState
               }),
             );
           }),
+        ],
+      ),
+    );
+  }
+
+  Color _colorForBlockStatus(AppointmentStatus status) {
+    switch (status) {
+      case AppointmentStatus.completed:
+        return AppColors.success(context);
+      case AppointmentStatus.approved:
+        return AppColors.primary(context);
+      case AppointmentStatus.pending:
+      case AppointmentStatus.rescheduleRequested:
+        return AppColors.warning(context);
+      case AppointmentStatus.cancelled:
+      case AppointmentStatus.rejected:
+        return AppColors.error(context);
+      case AppointmentStatus.noShow:
+      case AppointmentStatus.waitingList:
+        return AppColors.mutedForeground(context);
+    }
+  }
+
+  Widget _blockChip(TimeGridBlock block) {
+    final Color color = _colorForBlockStatus(block.status);
+    final textColor = AppColors.textPrimary(context);
+    final startH = block.startMinutes ~/ 60;
+    final startM = block.startMinutes % 60;
+    final endMinutes = block.startMinutes + block.durationMinutes;
+    final endH = endMinutes ~/ 60;
+    final endM = endMinutes % 60;
+    final timeStr =
+        '${startH.toString().padLeft(2, '0')}:${startM.toString().padLeft(2, '0')} - '
+        '${endH.toString().padLeft(2, '0')}:${endM.toString().padLeft(2, '0')}';
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.access_time_rounded, size: 10, color: color),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  '${block.statusLabel} • $timeStr',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
+                  softWrap: true,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.person_outline_rounded, size: 10, color: textColor),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  block.clientLabel.isNotEmpty ? block.clientLabel : 'Cliente',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11, color: textColor),
+                  softWrap: true,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.settings_outlined, size: 10, color: textColor),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  block.serviceLabel.isNotEmpty ? block.serviceLabel : 'Serviço',
+                  style: TextStyle(fontSize: 10, color: textColor),
+                  softWrap: true,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+          if (block.notes != null && block.notes!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.note_outlined, size: 10, color: AppColors.mutedForeground(context)),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    block.notes!,
+                    style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: AppColors.mutedForeground(context)),
+                    softWrap: true,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -458,7 +1007,10 @@ class _ProfessionalAgendaPageState
                     _ViewChip(
                       label: 'Hoje',
                       selected: DateUtils.isSameDay(selectedDate, DateTime.now()),
-                      onTap: () => setState(() => selectedDate = DateTime.now()),
+                      onTap: () {
+                        setState(() => selectedDate = DateTime.now());
+                        _loadAgenda();
+                      },
                     ),
                     const SizedBox(width: 8),
                     _ViewChip(
@@ -493,7 +1045,7 @@ class _ProfessionalAgendaPageState
                 ),
               ),
             ),
-            /// Navegação mês + seta
+            /// Navegação mÃªs + seta
             SliverToBoxAdapter(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -525,7 +1077,7 @@ class _ProfessionalAgendaPageState
                 ),
               ),
             ),
-            /// Semana: 7 dias fixos (Dom–Sáb) | Dia: scroll de dias | Mês: calendário
+            /// Semana: 7 dias fixos (Domâ€“SÃ¡b) | Dia: scroll de dias | Mês: calendário
             if (_viewMode == 2) ...[
               SliverToBoxAdapter(
                 child: _buildMonthCalendar(weekStart),
@@ -649,435 +1201,16 @@ class _ProfessionalAgendaPageState
                 ),
               ),
 
-            /// CORPO - stream em tempo real para agendamentos
+            /// CORPO - _load() igual agenda admin (funciona na web)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: StreamBuilder<Map<String, dynamic>>(
-                stream: _agendaStream(),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final data = snapshot.data!;
-                  final Availability? availability = data['availability'];
-                  final List blocks = data['blocks'];
-                  final List<ManualBlock> manualBlocks =
-                      data['manualBlocks'] as List<ManualBlock>? ?? [];
-
-                  final hasValidAvailability = availability != null &&
-                      availability.isActive &&
-                      availability.shifts.isNotEmpty;
-
-                  int minStart;
-                  int maxEnd;
-                  List<TimeRange> breaks;
-
-                  // Base: expediente do salão / disponibilidade
-                  int availMin = 7 * 60;
-                  int availMax = 20 * 60;
-                  if (hasValidAvailability) {
-                    final shifts = availability.shifts;
-                    availMin = shifts.map((s) => s.startMinutes).reduce((a, b) => a < b ? a : b);
-                    availMax = shifts.map((s) => s.endMinutes).reduce((a, b) => a > b ? a : b);
-                    breaks = availability.breakTimes;
-                  } else {
-                    breaks = [];
-                  }
-
-                  // Alcance dos blocos (agendamentos + bloqueios manuais) no dia
-                  int blockMin = 24 * 60;
-                  int blockMax = 0;
-                  for (final b in blocks) {
-                    final t = b as dynamic;
-                    final start = t.startMinutes as int;
-                    final end = start + (t.durationMinutes as int);
-                    if (start < blockMin) blockMin = start;
-                    if (end > blockMax) blockMax = end;
-                  }
-                  final manualOnDay = manualBlocks.where((m) => _hasManualBlockOnDate(m, selectedDate)).toList();
-                  final dayStart = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
-                  final dayEnd = dayStart.add(const Duration(days: 1));
-                  for (final b in manualOnDay) {
-                    final blockStart = b.start.isBefore(dayStart) ? dayStart : b.start;
-                    final blockEnd = b.end.isAfter(dayEnd) ? dayEnd : b.end;
-                    final startMin = blockStart.hour * 60 + blockStart.minute;
-                    final endMin = blockEnd.hour * 60 + blockEnd.minute;
-                    if (startMin < blockMin) blockMin = startMin;
-                    if (endMin > blockMax) blockMax = endMin;
-                  }
-
-                  if (!hasValidAvailability && blocks.isEmpty && manualOnDay.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        "Você não atende neste dia.",
-                        style: TextStyle(fontSize: 16),
-                      ),
-                    );
-                  }
-
-                  // União: expediente + blocos fora do expediente (mostra horários extras quando houver)
-                  const margin = 60;
-                  if (blockMax > blockMin) {
-                    final rangeMin = (blockMin - margin).clamp(0, 24 * 60);
-                    final rangeMax = (blockMax + margin).clamp(0, 24 * 60);
-                    minStart = rangeMin < availMin ? rangeMin : availMin;
-                    maxEnd = rangeMax > availMax ? rangeMax : availMax;
-                    if (maxEnd - minStart < 120) {
-                      maxEnd = (minStart + 120).clamp(0, 24 * 60);
-                    }
-                  } else {
-                    minStart = availMin.clamp(0, 24 * 60);
-                    maxEnd = availMax.clamp(0, 24 * 60);
-                  }
-
-                  if (maxEnd <= minStart) {
-                    minStart = 7 * 60;
-                    maxEnd = 20 * 60;
-                  }
-                  final totalMinutes = (maxEnd - minStart).clamp(60, 24 * 60);
-                  const int slotIntervalMinutes = 30;
-                  const double slotHeight = 40;
-                  final slotCount = (totalMinutes / slotIntervalMinutes).ceil();
-                  final baseTotalHeight = slotCount * slotHeight;
-                  /// Escala para blocos com muito conteúdo (anotações longas)
-                  double scale = 1.0;
-                  for (final block in blocks) {
-                    final b = block as dynamic;
-                    final proportionalHeight = (b.durationMinutes / totalMinutes) * baseTotalHeight;
-                    const minHourHeight = slotHeight * 2;
-                    final blockHeight = proportionalHeight >= minHourHeight ? proportionalHeight : minHourHeight;
-                    final notesLen = b.notes?.length ?? 0;
-                    const baseContent = 58.0;
-                    final notesContent = notesLen > 0 ? (22.0 + ((notesLen / 16).ceil() * 14.0)) : 0.0;
-                    final minContentHeight = baseContent + notesContent;
-                    if (minContentHeight > blockHeight) {
-                      final s = minContentHeight / blockHeight;
-                      if (s > scale) scale = s;
-                    }
-                  }
-                  final effectiveSlotHeight = slotHeight * scale;
-                  final totalHeight = baseTotalHeight * scale;
-
-                  return SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    child: SizedBox(
-                      height: totalHeight,
-                      child: Row(
-                        children: [
-
-                          /// COLUNA HORÁRIOS
-                          SizedBox(
-                            width: 52,
-                            child: Column(
-                              children:
-                              List.generate(
-                                slotCount,
-                                (index) {
-                                  final minutes =
-                                      minStart +
-                                          (index *
-                                              slotIntervalMinutes);
-                                  final hour = minutes ~/ 60;
-                                  final minute = minutes % 60;
-
-                                  return SizedBox(
-                                    height: effectiveSlotHeight,
-                                    child: Align(
-                                      alignment: Alignment.topCenter,
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(top: 2),
-                                        child: Text(
-                                          "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}",
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color:
-                                                AppColors.mutedForeground(context),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-
-                          /// ÁREA AGENDA
-                          Expanded(
-                            child: DragTarget<AppointmentDragPayload>(
-                              onMove: (details) {
-                                final payload = details.data;
-                                final box = _agendaColumnKey.currentContext?.findRenderObject() as RenderBox?;
-                                if (box == null) return;
-                                final local = box.globalToLocal(details.offset);
-                                final dy = local.dy;
-                                final totalMinutesD = totalMinutes.toDouble();
-                                if (totalHeight <= 0 || totalMinutesD <= 0) return;
-                                final minutesPerPx = totalMinutesD / totalHeight;
-                                int newStartMinutes = (minStart + (dy * minutesPerPx).round())
-                                    .clamp(minStart, 24 * 60 - payload.durationMinutes).toInt();
-                                const snap = 15;
-                                newStartMinutes = (newStartMinutes / snap).round() * snap;
-                                setState(() {
-                                  _dragPreviewStartMinutes = newStartMinutes;
-                                  _dragPreviewDurationMinutes = payload.durationMinutes;
-                                });
-                              },
-                              onLeave: (_) {
-                                setState(() {
-                                  _dragPreviewStartMinutes = null;
-                                  _dragPreviewDurationMinutes = null;
-                                });
-                              },
-                              onAcceptWithDetails: (details) async {
-                                setState(() {
-                                  _dragPreviewStartMinutes = null;
-                                  _dragPreviewDurationMinutes = null;
-                                });
-                                final payload = details.data;
-                                final box = _agendaColumnKey.currentContext?.findRenderObject() as RenderBox?;
-                                if (box == null) return;
-                                final local = box.globalToLocal(details.offset);
-                                final dy = local.dy;
-                                final totalMinutesD = totalMinutes.toDouble();
-                                if (totalHeight <= 0 || totalMinutesD <= 0) return;
-                                final minutesPerPx = totalMinutesD / totalHeight;
-                                int newStartMinutes = (minStart + (dy * minutesPerPx).round())
-                                    .clamp(minStart, 24 * 60 - payload.durationMinutes).toInt();
-                                const snap = 15;
-                                newStartMinutes = (newStartMinutes / snap).round() * snap;
-                                final newStart = DateTime(
-                                  selectedDate.year,
-                                  selectedDate.month,
-                                  selectedDate.day,
-                                  newStartMinutes ~/ 60,
-                                  newStartMinutes % 60,
-                                );
-                                final newEnd = newStart.add(Duration(minutes: payload.durationMinutes));
-                                final appointment = await _schedulingRepo.getById(payload.appointmentId);
-                                if (!mounted || appointment == null) return;
-                                final oldStart = appointment.scheduledStart;
-                                final defaultMessage =
-                                    'Seu horário de ${AppDateFormatter.friendlyDateAndTime(oldStart)} foi alterado para ${AppDateFormatter.friendlyDateAndTime(newStart)}. Por favor confirme sua disponibilidade.';
-                                final message = await showDialog<String>(
-                                  context: context,
-                                  barrierDismissible: false,
-                                  builder: (ctx) {
-                                    final controller = TextEditingController(text: defaultMessage);
-                                    return AlertDialog(
-                                      title: const Text('Solicitar reagendamento'),
-                                      content: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'O cliente será notificado. Mensagem:',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: AppColors.mutedForeground(ctx),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          TextField(
-                                            controller: controller,
-                                            maxLines: 3,
-                                            decoration: const InputDecoration(
-                                              border: OutlineInputBorder(),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(ctx),
-                                          child: const Text('Cancelar'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-                                          child: const Text('Confirmar'),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                );
-                                if (!mounted || message == null) return;
-                                try {
-                                  await _rescheduleUseCase(
-                                    appointment: appointment,
-                                    newStart: newStart,
-                                    newEnd: newEnd,
-                                    message: message.isEmpty ? null : message,
-                                  );
-                                  if (mounted) {
-                                    _invalidateAgendaCache();
-                                    setState(() {});
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Reagendamento solicitado! O cliente será notificado.')),
-                                    );
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString())),
-                                    );
-                                  }
-                                }
-                              },
-                              builder: (context, candidateData, rejectedData) {
-                                return Stack(
-                                  key: _agendaColumnKey,
-                                  children: [
-                                    /// Preview ao arrastar: mostra onde o bloco será solto
-                                    if (_dragPreviewStartMinutes != null &&
-                                        _dragPreviewDurationMinutes != null) ...[
-                                      Positioned(
-                                        top: ((_dragPreviewStartMinutes! - minStart) / totalMinutes) * totalHeight,
-                                        left: 8,
-                                        right: 8,
-                                        height: ((_dragPreviewDurationMinutes! / totalMinutes) * totalHeight)
-                                            .clamp(40.0, double.infinity),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primary(context).withOpacity(0.25),
-                                            borderRadius: BorderRadius.circular(10),
-                                            border: Border.all(
-                                              color: AppColors.primary(context).withOpacity(0.7),
-                                              width: 2,
-                                            ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            '${(_dragPreviewStartMinutes! ~/ 60).toString().padLeft(2, '0')}:${(_dragPreviewStartMinutes! % 60).toString().padLeft(2, '0')} - ${((_dragPreviewStartMinutes! + _dragPreviewDurationMinutes!) ~/ 60).toString().padLeft(2, '0')}:${((_dragPreviewStartMinutes! + _dragPreviewDurationMinutes!) % 60).toString().padLeft(2, '0')}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.primary(context),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    /// Tap on empty area to create appointment
-                                    Positioned.fill(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.translucent,
-                                    onTapUp: (details) {
-                                      final professionalId = _effectiveProfessionalId;
-                                      if (professionalId == null) return;
-                                      final dy = details.localPosition.dy;
-                                      if (dy < 0 || dy > totalHeight) return;
-                                      final totalMinutesD = totalMinutes.toDouble();
-                                      if (totalMinutesD <= 0) return;
-                                      final startMinutes = (minStart + (dy / totalHeight) * totalMinutesD).round();
-                                      const snap = 15;
-                                      final snapped = (startMinutes / snap).round() * snap;
-                                      final slot = DateTime(
-                                        selectedDate.year,
-                                        selectedDate.month,
-                                        selectedDate.day,
-                                        snapped ~/ 60,
-                                        snapped % 60,
-                                      );
-                                      _showSelectClientAndCreate(selectedDate, slot);
-                                    },
-                                  ),
-                                ),
-                                /// GRID - linhas apenas em hora cheia, alinhadas ao topo do slot
-                                Column(
-                                  children:
-                                  List.generate(
-                                    slotCount,
-                                    (index) {
-                                      final slotStartMinutes = minStart + index * slotIntervalMinutes;
-                                      final isFullHour = slotStartMinutes % 60 == 0;
-                                      return Container(
-                                        height: effectiveSlotHeight,
-                                        decoration: BoxDecoration(
-                                          border: isFullHour
-                                              ? Border(
-                                                  top: BorderSide(
-                                                    color: AppColors.border(context),
-                                                    width: 0.5,
-                                                  ),
-                                                )
-                                              : null,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-
-                                /// BREAKS (intervalos - almoço, etc.)
-                                ...breaks.map((b) {
-                                  final top = ((b.startMinutes - minStart) / totalMinutes) * totalHeight;
-                                  final height = ((b.endMinutes - b.startMinutes) / totalMinutes) * totalHeight;
-                                  return Positioned(
-                                    top: top,
-                                    left: 8,
-                                    right: 8,
-                                    height: height.clamp(24.0, double.infinity),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.mutedForeground(context).withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: AppColors.mutedForeground(context).withValues(alpha: 0.3)),
-                                      ),
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        'Intervalo',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.textPrimary(context),
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  );
-                                }),
-
-                                /// BLOQUEIOS MANUAIS (dia selecionado)
-                                ..._manualBlocksForDay(manualBlocks, selectedDate, minStart, totalMinutes, totalHeight),
-
-                                /// AGENDAMENTOS - tamanho mínimo 1h, cresce se > 1h (altura conforme horário marcado)
-                                ...blocks.map((block) {
-                                  final top = ((block.startMinutes - minStart) / totalMinutes) * totalHeight;
-                                  final proportionalHeight = (block.durationMinutes / totalMinutes) * totalHeight;
-                                  final minHourHeight = effectiveSlotHeight * 2; // 1h = 2 slots de 30min
-                                  final blockHeight = proportionalHeight >= minHourHeight
-                                      ? proportionalHeight
-                                      : minHourHeight;
-                                  return Positioned(
-                                    top: top,
-                                    left: 0,
-                                    right: 0,
-                                    height: blockHeight,
-                                    child: AppointmentBlock(
-                                      block: block,
-                                      date: selectedDate,
-                                      minStartMinutes: minStart,
-                                      totalMinutes: totalMinutes,
-                                      totalHeight: totalHeight,
-                                      onTap: () => _showDetails(block),
-                                      onTimeChanged: (_, __) async {
-                                        // Reagendamento é feito via arrastar e soltar (DragTarget)
-                                      },
-                                    ),
-                                  );
-                                }),
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
+              child: _agendaLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _buildAgendaBody(
+                      availability: _agendaAvailability,
+                      blocks: _agendaBlocks,
+                      manualBlocks: _agendaManualBlocks,
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),
@@ -1092,6 +1225,24 @@ class _ProfessionalAgendaPageState
             child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
           ),
         ),
+        if (kIsWeb && Uri.base.queryParameters['debug'] == '1')
+          Positioned(
+            top: 8,
+            left: 8,
+            child: Material(
+              color: Colors.black87,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  'DEBUG: prof=${_session.professionalId != null ? "ok" : "null"} '
+                  'tenant=${_session.tenantId != null ? "ok" : "null"} '
+                  'loading=$_agendaLoading blocks=${_agendaBlocks.length}',
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1109,14 +1260,14 @@ class _ProfessionalAgendaPageState
         slot: slot,
         professionalId: profId,
         onSuccess: () {
-          _invalidateAgendaCache();
+          _loadAgenda();
           setState(() {});
         },
       ),
     );
 
     if (result == true && mounted) {
-      _invalidateAgendaCache();
+      _loadAgenda();
       setState(() {});
     }
   }
@@ -1151,7 +1302,7 @@ class _ProfessionalAgendaPageState
           final newEnd = newStart.add(Duration(minutes: appointment.finalDuration));
           final oldStart = appointment.scheduledStart;
           final defaultMessage =
-              'Seu horário de ${AppDateFormatter.friendlyDateAndTime(oldStart)} foi alterado para ${AppDateFormatter.friendlyDateAndTime(newStart)}. Por favor confirme sua disponibilidade.';
+              'Seu horÃ¡rio de ${AppDateFormatter.friendlyDateAndTime(oldStart)} foi alterado para ${AppDateFormatter.friendlyDateAndTime(newStart)}. Por favor confirme sua disponibilidade.';
           final message = await showDialog<String>(
             context: context,
             builder: (c) {
@@ -1163,7 +1314,7 @@ class _ProfessionalAgendaPageState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'O cliente será notificado. Mensagem:',
+                      'O cliente serÃ¡ notificado. Mensagem:',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.mutedForeground(c),
@@ -1200,13 +1351,13 @@ class _ProfessionalAgendaPageState
               newEnd: newEnd,
               message: message.isEmpty ? null : message,
             );
-            _invalidateAgendaCache();
+            _loadAgenda();
             setState(() {});
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
-                    'Reagendamento solicitado! O cliente será notificado e poderá aceitar ou recusar.',
+                    'Reagendamento solicitado! O cliente serÃ¡ notificado e poderÃ¡ aceitar ou recusar.',
                   ),
                 ),
               );
@@ -1221,11 +1372,11 @@ class _ProfessionalAgendaPageState
           try {
             await _completeUseCase(appointment);
             if (ctx.mounted) Navigator.pop(ctx);
-            _invalidateAgendaCache();
+            _loadAgenda();
             setState(() {});
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Serviço concluído!')),
+                const SnackBar(content: Text('ServiÃ§o concluÃ­do!')),
               );
             }
           } catch (e) {
@@ -1239,11 +1390,11 @@ class _ProfessionalAgendaPageState
             context: ctx,
             builder: (c) => AlertDialog(
               title: const Text('Cancelar agendamento?'),
-              content: const Text('O horário ficará livre. Tem certeza?'),
+              content: const Text('O horÃ¡rio ficarÃ¡ livre. Tem certeza?'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(c, false),
-                  child: const Text('Não'),
+                  child: const Text('NÃ£o'),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(c, true),
@@ -1256,11 +1407,11 @@ class _ProfessionalAgendaPageState
           try {
             await _cancelUseCase(appointment.id);
             if (ctx.mounted) Navigator.pop(ctx);
-            _invalidateAgendaCache();
+            _loadAgenda();
             setState(() {});
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Agendamento cancelado. Horário liberado.')),
+                const SnackBar(content: Text('Agendamento cancelado. HorÃ¡rio liberado.')),
               );
             }
           } catch (e) {
@@ -1274,7 +1425,7 @@ class _ProfessionalAgendaPageState
                 try {
                   await _approveUseCase(appointment);
                   if (ctx.mounted) Navigator.pop(ctx);
-                  _invalidateAgendaCache();
+                  _loadAgenda();
                   setState(() {});
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1295,12 +1446,12 @@ class _ProfessionalAgendaPageState
                   builder: (c) => AlertDialog(
                     title: const Text('Recusar agendamento?'),
                     content: const Text(
-                      'O cliente será notificado. O horário ficará livre. Tem certeza?',
+                      'O cliente serÃ¡ notificado. O horÃ¡rio ficarÃ¡ livre. Tem certeza?',
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(c, false),
-                        child: const Text('Não'),
+                        child: const Text('NÃ£o'),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(c, true),
@@ -1313,7 +1464,7 @@ class _ProfessionalAgendaPageState
                 try {
                   await _rejectUseCase(appointment);
                   if (ctx.mounted) Navigator.pop(ctx);
-                  _invalidateAgendaCache();
+                  _loadAgenda();
                   setState(() {});
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1393,8 +1544,8 @@ class _AppointmentDetailSheet extends StatelessWidget {
           if (isPending) ...[
             Text(
               isClientInitiated
-                  ? 'O cliente escolheu este horário. Você pode aceitar, reagendar ou recusar.'
-                  : 'O cliente precisa aceitar ou recusar o horário. Você pode reagendar ou cancelar.',
+                  ? 'O cliente escolheu este horÃ¡rio. VocÃª pode aceitar, reagendar ou recusar.'
+                  : 'O cliente precisa aceitar ou recusar o horÃ¡rio. VocÃª pode reagendar ou cancelar.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.mutedForeground(context),
               ),
@@ -1420,7 +1571,7 @@ class _AppointmentDetailSheet extends StatelessWidget {
               ),
           ],
           if (isApproved || isRescheduleRequested) ...[
-            AppButton(text: 'Concluir serviço', onPressed: onComplete),
+            AppButton(text: 'Concluir serviÃ§o', onPressed: onComplete),
             const SizedBox(height: 12),
             AppButton(
               text: 'Cancelar agendamento',
