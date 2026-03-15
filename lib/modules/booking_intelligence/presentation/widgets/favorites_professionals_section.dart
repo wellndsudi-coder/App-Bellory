@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/entities/favorite_professional.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/repositories/favorites_repository.dart';
-import 'package:fox_link_app/shared/widgets/app_card.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/booking_intelligence/domain/entities/favorite_professional.dart';
+import 'package:bellory/modules/booking_intelligence/domain/repositories/favorites_repository.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
 
 class FavoritesProfessionalsSection extends StatefulWidget {
   final void Function(int pageIndex)? onNavigateToPage;
@@ -94,3 +94,4 @@ class _FavoritesProfessionalsSectionState
     );
   }
 }
+

@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
 
 /// Returns count of clients with 2+ completed appointments in the last [daysBack] days.
 class GetClientRetentionUseCase {
@@ -27,3 +27,4 @@ class GetClientRetentionUseCase {
     return clientCounts.values.where((c) => c >= 2).length;
   }
 }
+

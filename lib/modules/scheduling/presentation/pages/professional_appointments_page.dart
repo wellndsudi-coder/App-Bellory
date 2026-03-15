@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/shared/widgets/status_badge.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/services/domain/usecases/get_services.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/shared/widgets/status_badge.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/services/domain/usecases/get_services.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
 
 /// Página de Agendamentos com 3 seções: Confirmados, Aguardando confirmação, Concluídos.
 class ProfessionalAppointmentsPage extends StatefulWidget {
@@ -413,3 +413,4 @@ class _AppointmentCard extends StatelessWidget {
     return card;
   }
 }
+

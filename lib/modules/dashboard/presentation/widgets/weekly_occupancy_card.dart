@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_tenant_weekly_occupation_usecase.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_tenant_weekly_occupation_usecase.dart';
 
 class WeeklyOccupancyCard extends StatelessWidget {
   final List<DayOccupation> data;
@@ -101,3 +101,4 @@ class WeeklyOccupancyCard extends StatelessWidget {
     );
   }
 }
+

@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/auth/token_manager.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
 
 class JoinSalonPage extends StatefulWidget {
   final OnboardingData data;
@@ -123,13 +123,15 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background(context),
-      appBar: AppBar(
-        title: const Text('Entrar em um salão'),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-      ),
+    return Theme(
+      data: AuthWelcomeColors.authTheme(context),
+      child: Scaffold(
+        backgroundColor: AuthWelcomeColors.background,
+        appBar: AppBar(
+          title: const Text('Entrar em um salão'),
+          backgroundColor: AuthWelcomeColors.cardFill,
+          foregroundColor: AuthWelcomeColors.textPrimary,
+        ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -149,7 +151,7 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                 labelText: 'Nome do salão',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: Theme.of(context).colorScheme.surface,
+                fillColor: AuthWelcomeColors.cardFill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
@@ -185,7 +187,7 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                         searchQuery.isEmpty
                             ? 'Carregando salões...'
                             : 'Nenhum salão encontrado.',
-                        style: TextStyle(color: AppColors.mutedForeground(context)),
+                        style: TextStyle(color: AuthWelcomeColors.textMuted),
                       ),
                     );
                   }
@@ -199,11 +201,11 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                         margin: const EdgeInsets.only(bottom: 12),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: AppColors.primary(context),
+                            backgroundColor: AuthWelcomeColors.primary,
                             child: Text(
                               name.toString().substring(0, 1).toUpperCase(),
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onPrimary,
+                              style: const TextStyle(
+                                color: Colors.white,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -238,7 +240,7 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                       labelText: 'Código',
                       hintText: 'Código do convite',
                       filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
+                      fillColor: AuthWelcomeColors.cardFill,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -251,14 +253,15 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                 ElevatedButton(
                   onPressed: isLoadingCode ? null : _joinByCode,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary(context),
+                    backgroundColor: AuthWelcomeColors.primary,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                   ),
                   child: isLoadingCode
-                      ? SizedBox(
+                      ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(color: Theme.of(context).colorScheme.onPrimary),
+                          child: CircularProgressIndicator(color: Colors.white),
                         )
                       : const Text('Entrar'),
                 ),
@@ -267,6 +270,8 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
           ],
         ),
       ),
+      ),
     );
   }
 }
+

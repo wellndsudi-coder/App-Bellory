@@ -1,29 +1,29 @@
-// ALTERAÇÃO FOX LINK DASHBOARD — Refatoração UX estilo SaaS (Booksy, Fresha, Trinks)
+﻿// ALTERAÇÃO FOX LINK DASHBOARD — Refatoração UX estilo SaaS (Booksy, Fresha, Trinks)
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/storage/acknowledged_cancellations_storage.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/modules/dashboard/domain/entities/client_appointment_display.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/stream_client_appointments_display_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/accept_reschedule_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/cancel_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/reject_appointment_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_top_services_usecase.dart'
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/storage/acknowledged_cancellations_storage.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/stream_client_appointments_display_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/accept_reschedule_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/cancel_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/reject_appointment_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_top_services_usecase.dart'
     show GetTopServicesUseCase, TopServiceItem;
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/first_available_slot_card.dart';
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/repeat_appointment_card.dart';
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/waiting_list_card.dart';
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/client_offered_slots_section.dart';
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/favorites_professionals_section.dart';
-import 'package:fox_link_app/modules/booking_intelligence/presentation/widgets/client_history_section.dart';
-import 'package:fox_link_app/shared/widgets/app_header.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/first_available_slot_card.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/repeat_appointment_card.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/waiting_list_card.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/client_offered_slots_section.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/favorites_professionals_section.dart';
+import 'package:bellory/modules/booking_intelligence/presentation/widgets/client_history_section.dart';
+import 'package:bellory/shared/widgets/app_header.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 class ClientDashboardPage extends StatefulWidget {
   final void Function(int pageIndex)? onNavigateToPage;
@@ -1068,3 +1068,4 @@ class _DashboardSkeletonState extends State<_DashboardSkeleton>
     );
   }
 }
+

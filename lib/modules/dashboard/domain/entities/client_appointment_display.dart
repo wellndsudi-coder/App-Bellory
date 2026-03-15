@@ -1,4 +1,4 @@
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
+﻿import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 /// DTO para exibição de agendamento do cliente com nomes enriquecidos.
 class ClientAppointmentDisplay {
@@ -12,3 +12,4 @@ class ClientAppointmentDisplay {
     required this.professionalName,
   });
 }
+

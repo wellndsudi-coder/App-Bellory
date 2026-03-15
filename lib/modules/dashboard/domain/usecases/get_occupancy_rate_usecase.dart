@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
 
 /// Returns tenant-wide occupancy: total booked minutes / total capacity (estimated).
 /// Capacity = sum of appointment durations if we had 100% utilization; we use a simple heuristic.
@@ -33,3 +33,4 @@ class GetOccupancyRateUseCase {
     return (bookedMinutes / estimatedCapacity * 100).clamp(0.0, 100.0);
   }
 }
+

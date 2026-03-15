@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/get_client_appointments_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/shared/widgets/app_card.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_client_appointments_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
 
 class ClientHistoryPage extends StatefulWidget {
   const ClientHistoryPage({super.key});
@@ -157,3 +157,4 @@ class _StatusChip extends StatelessWidget {
     }
   }
 }
+

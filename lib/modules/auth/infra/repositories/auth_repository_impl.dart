@@ -1,6 +1,6 @@
-import 'package:fox_link_app/modules/auth/domain/entities/auth_user.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/auth_repository.dart';
-import 'package:fox_link_app/modules/auth/infra/datasources/auth_remote_datasource.dart';
+import 'package:bellory/modules/auth/domain/entities/auth_user.dart';
+import 'package:bellory/modules/auth/domain/repositories/auth_repository.dart';
+import 'package:bellory/modules/auth/infra/datasources/auth_remote_datasource.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remote;
@@ -53,5 +53,15 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signOut() async {
     await remote.signOut();
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    await remote.sendEmailVerification();
+  }
+
+  @override
+  Future<bool> isEmailVerified() async {
+    return remote.isEmailVerified();
   }
 }

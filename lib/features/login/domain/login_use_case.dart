@@ -1,6 +1,6 @@
-import 'package:fox_link_app/core/auth/auth_api.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
-import 'package:fox_link_app/features/login/domain/remember_me_preference.dart';
+﻿import 'package:bellory/core/auth/auth_api.dart';
+import 'package:bellory/core/auth/token_manager.dart';
+import 'package:bellory/features/login/domain/remember_me_preference.dart';
 
 /// Orchestrates login: calls AuthApi, saves tokens with Remember Me preference.
 class LoginUseCase {
@@ -34,3 +34,4 @@ class LoginUseCase {
     return (uid: response.uid ?? '', email: response.email ?? email);
   }
 }
+

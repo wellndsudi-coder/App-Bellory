@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
-import 'package:fox_link_app/shared/widgets/app_card.dart';
-import 'package:fox_link_app/shared/widgets/app_section_title.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/auth/token_manager.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
+import 'package:bellory/shared/widgets/app_section_title.dart';
 
 class SelectTenantPage extends StatefulWidget {
   final String uid;

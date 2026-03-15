@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:fox_link_app/modules/scheduling/domain/services/schedule_validator.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:bellory/modules/scheduling/domain/services/schedule_validator.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 void main() {
   test('Should throw ScheduleConflictException when new overlaps approved', () {

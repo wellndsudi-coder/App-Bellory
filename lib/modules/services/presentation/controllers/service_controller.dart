@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:fox_link_app/injection/injection.dart';
+import 'package:bellory/injection/injection.dart';
 
 import '../../domain/entities/service.dart';
 import '../../domain/entities/service_category.dart';

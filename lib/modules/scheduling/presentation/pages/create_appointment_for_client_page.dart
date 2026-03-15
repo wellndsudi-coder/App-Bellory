@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 import '../../../services/domain/usecases/get_services.dart';
 import '../../../services/domain/usecases/get_addons_for_base_service_usecase.dart';
@@ -21,7 +21,7 @@ import '../widgets/date_carousel.dart';
 import '../widgets/time_grid.dart';
 import '../widgets/schedule_summary.dart';
 import '../widgets/schedule_loading_skeleton.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 /// Profissional cria agendamento para um cliente específico.
 class CreateAppointmentForClientPage extends StatefulWidget {
@@ -477,3 +477,4 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+

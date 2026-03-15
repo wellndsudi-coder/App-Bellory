@@ -1,6 +1,6 @@
-import 'package:dio/dio.dart';
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
+﻿import 'package:dio/dio.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/auth/token_manager.dart';
 
 /// Dio interceptor: adds Bearer token, retries on 401 after refresh.
 class AuthInterceptor extends QueuedInterceptor {
@@ -62,3 +62,4 @@ class AuthInterceptor extends QueuedInterceptor {
     }
   }
 }
+

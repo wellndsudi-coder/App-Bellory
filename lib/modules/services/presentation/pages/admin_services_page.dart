@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/session/tenant_session.dart';
 
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
 import '../controllers/service_controller.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/entities/service_category.dart';

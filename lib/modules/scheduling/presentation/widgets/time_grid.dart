@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/shared/widgets/loading_skeleton.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/shared/widgets/loading_skeleton.dart';
 
 /// Premium time slot grid with animated selection, fixed-width columns,
 /// stronger selected shadow, and polished typography.
@@ -202,3 +202,4 @@ class _TimeGridSkeleton extends StatelessWidget {
     );
   }
 }
+

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/tenant/domain/entities/white_label_config.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/tenant/domain/entities/white_label_config.dart';
 
 /// Facade for brand/white-label configuration used across the app.
 /// Reads from [WhiteLabelConfig] with fallbacks to [AppTheme].
@@ -31,3 +31,4 @@ class BrandConfig {
     );
   }
 }
+

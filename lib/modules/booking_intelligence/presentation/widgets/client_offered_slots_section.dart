@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/usecases/confirm_waiting_list_slot_usecase.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
+import 'package:bellory/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
+import 'package:bellory/modules/booking_intelligence/domain/usecases/confirm_waiting_list_slot_usecase.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 /// Client UI: shows waiting list entries with offered slots that the client can confirm.
 class ClientOfferedSlotsSection extends StatefulWidget {
@@ -200,3 +200,4 @@ class _OfferedSlotTile extends StatelessWidget {
     );
   }
 }
+

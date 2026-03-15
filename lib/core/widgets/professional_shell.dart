@@ -1,21 +1,21 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/layout/app_layout.dart';
-import 'package:fox_link_app/core/layout/app_sidebar.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/professional_dashboard.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/professional_reports_page.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/pages/professional_agenda_page.dart';
-import 'package:fox_link_app/modules/professionals/presentation/pages/professional_clients_page.dart';
-import 'package:fox_link_app/modules/professionals/presentation/pages/professional_services_page.dart';
-import 'package:fox_link_app/modules/professionals/presentation/pages/professional_settings_page.dart';
-import 'package:fox_link_app/modules/availability/presentation/pages/professional_availability_page.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/pages/professional_appointments_page.dart';
-import 'package:fox_link_app/modules/subscription/presentation/widgets/trial_banner.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/layout/app_layout.dart';
+import 'package:bellory/core/layout/app_sidebar.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/professional_dashboard.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/professional_reports_page.dart';
+import 'package:bellory/modules/scheduling/presentation/pages/professional_agenda_page.dart';
+import 'package:bellory/modules/professionals/presentation/pages/professional_clients_page.dart';
+import 'package:bellory/modules/professionals/presentation/pages/professional_services_page.dart';
+import 'package:bellory/modules/professionals/presentation/pages/professional_settings_page.dart';
+import 'package:bellory/modules/availability/presentation/pages/professional_availability_page.dart';
+import 'package:bellory/modules/scheduling/presentation/pages/professional_appointments_page.dart';
+import 'package:bellory/modules/subscription/presentation/widgets/trial_banner.dart';
 
 class ProfessionalShell extends StatefulWidget {
   const ProfessionalShell({super.key});
@@ -174,3 +174,4 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     );
   }
 }
+

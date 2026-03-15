@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/entities/queue_entry.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
+import 'package:bellory/modules/booking_intelligence/domain/entities/queue_entry.dart';
 
 abstract class QueueRemoteDataSource {
   Future<QueueEntry> add(String clientId);
@@ -95,3 +95,4 @@ class QueueRemoteDataSourceImpl implements QueueRemoteDataSource {
     );
   }
 }
+

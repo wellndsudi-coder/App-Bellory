@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/services/domain/entities/service.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/services/domain/entities/service.dart';
 
 /// Summary section for the schedule booking.
 /// When [compact] is true, renders a sticky horizontal layout for footer use.
@@ -239,3 +239,4 @@ class _SummaryRow extends StatelessWidget {
     );
   }
 }
+

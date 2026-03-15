@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
 
 /// Delegates to WhiteLabelService for theme.
 /// Use WhiteLabelService directly; this class can be extended for tenant-specific overrides.
@@ -16,3 +16,4 @@ class TenantThemeService extends ChangeNotifier {
 
   ThemeData get theme => _whiteLabel.theme;
 }
+

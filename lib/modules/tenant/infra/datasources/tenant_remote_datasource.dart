@@ -1,9 +1,9 @@
-import 'dart:math';
+﻿import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:fox_link_app/core/config/plan_config.dart';
+import 'package:bellory/core/config/plan_config.dart';
 
 class TenantRemoteDataSource {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

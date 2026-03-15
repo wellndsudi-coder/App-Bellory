@@ -1,8 +1,8 @@
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/auth_repository.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/invite_repository.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/modules/auth/domain/repositories/auth_repository.dart';
+import 'package:bellory/modules/auth/domain/repositories/invite_repository.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
 
 class RegisterUserUseCase {
   final AuthRepository authRepository;
@@ -23,8 +23,10 @@ class RegisterUserUseCase {
     required String name,
     required String phone,
   }) async {
-    final invite = await inviteRepository.getInviteByEmail(email);
+    // Registrar no Firebase Auth primeiro para que as regras do Firestore
+    // permitam leitura do invite (users_pending) e escrita em users.
     final user = await authRepository.register(email, password);
+    final invite = await inviteRepository.getInviteByEmail(email);
 
     if (invite != null) {
       await userRemote.createUser(
@@ -93,3 +95,4 @@ class RegisterResult {
     this.onboardingData,
   });
 }
+

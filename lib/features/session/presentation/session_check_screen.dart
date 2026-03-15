@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/injection/injection.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
 
 /// Screen shown during app startup while validating session.
 /// Redirects to dashboard if valid, login if not.
@@ -73,3 +73,4 @@ class _SessionCheckScreenState extends State<SessionCheckScreen> {
     );
   }
 }
+

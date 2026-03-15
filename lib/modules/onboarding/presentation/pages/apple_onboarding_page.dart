@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/modules/onboarding/presentation/pages/create_salon_page.dart';
-import 'package:fox_link_app/modules/onboarding/presentation/pages/join_salon_page.dart';
-import 'package:fox_link_app/shared/widgets/app_card.dart';
-import 'package:fox_link_app/shared/widgets/app_section_title.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/modules/onboarding/presentation/pages/create_salon_page.dart';
+import 'package:bellory/modules/onboarding/presentation/pages/join_salon_page.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
+import 'package:bellory/shared/widgets/app_section_title.dart';
 
 enum AccountType { salonOwner, client }
 

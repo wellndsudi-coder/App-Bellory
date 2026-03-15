@@ -1,5 +1,5 @@
-import 'package:fox_link_app/modules/tenant/domain/entities/tenant_config.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+﻿import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 class GetTenantConfigUseCase {
   final TenantRemoteDataSource _tenantRemote;
@@ -26,3 +26,4 @@ class GetTenantConfigUseCase {
     );
   }
 }
+

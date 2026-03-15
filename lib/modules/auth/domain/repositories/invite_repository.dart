@@ -1,4 +1,4 @@
-import 'package:fox_link_app/modules/auth/domain/entities/invite_entity.dart';
+﻿import 'package:bellory/modules/auth/domain/entities/invite_entity.dart';
 
 abstract class InviteRepository {
   Future<InviteEntity?> getInviteByEmail(String email);

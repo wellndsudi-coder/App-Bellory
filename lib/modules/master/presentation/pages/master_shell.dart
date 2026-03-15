@@ -1,14 +1,14 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/layout/app_layout.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
-import 'package:fox_link_app/core/layout/app_sidebar.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/master_controller.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/subscription_controller.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/layout/app_layout.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
+import 'package:bellory/core/layout/app_sidebar.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/master/presentation/controllers/master_controller.dart';
+import 'package:bellory/modules/master/presentation/controllers/subscription_controller.dart';
 import 'master_dashboard_page.dart';
 import 'tenants_page.dart';
 import 'plans_page.dart' as master_plans;
@@ -53,16 +53,20 @@ class _MasterShellState extends State<MasterShell> {
     _subscriptionController = getIt<SubscriptionController>();
   }
 
-  void _onPageSelected(int index) {
-    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-      Navigator.pop(context);
+  void _onPageSelected(int index, [BuildContext? drawerContext]) {
+    final ctx = drawerContext ?? context;
+    final scaffold = Scaffold.maybeOf(ctx);
+    if (scaffold?.isDrawerOpen ?? false) {
+      scaffold!.closeDrawer();
     }
     setState(() => _currentIndex = index);
   }
 
-  Future<void> _onSignOut() async {
-    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-      Navigator.pop(context);
+  Future<void> _onSignOut([BuildContext? drawerContext]) async {
+    final ctx = drawerContext ?? context;
+    final scaffold = Scaffold.maybeOf(ctx);
+    if (scaffold?.isDrawerOpen ?? false) {
+      scaffold!.closeDrawer();
     }
     await _sessionManager.logout();
     if (!mounted) return;
@@ -96,13 +100,14 @@ class _MasterShellState extends State<MasterShell> {
 
   Widget _buildMasterSidebar(bool wrapInDrawer) {
     final theme = Theme.of(context);
-    final content = SafeArea(
-      child: SizedBox(
-        width: AppSidebar.width,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
+    final content = Builder(
+      builder: (drawerContext) => SafeArea(
+        child: SizedBox(
+          width: AppSidebar.width,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               decoration: BoxDecoration(
                 border: Border(
@@ -113,7 +118,7 @@ class _MasterShellState extends State<MasterShell> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Fox Link Master',
+                    'Bellory Master',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -130,33 +135,37 @@ class _MasterShellState extends State<MasterShell> {
                 ],
               ),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                children: List.generate(_routes.length, (i) => _buildMasterMenuItem(_routes[i].$2, _routes[i].$1, i)),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: AppColors.border(context), width: 1),
-                ),
-              ),
-              child: ListTile(
-                leading: Icon(Icons.logout, size: 20, color: AppColors.mutedForeground(context)),
-                title: Text(
-                  'Sair',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.mutedForeground(context),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  children: List.generate(
+                    _routes.length,
+                    (i) => _buildMasterMenuItem(drawerContext, _routes[i].$2, _routes[i].$1, i),
                   ),
                 ),
-                onTap: () => _onSignOut(),
               ),
-            ),
-          ],
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: AppColors.border(context), width: 1),
+                  ),
+                ),
+                child: ListTile(
+                  leading: Icon(Icons.logout, size: 20, color: AppColors.mutedForeground(context)),
+                  title: Text(
+                    'Sair e trocar de conta',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.mutedForeground(context),
+                    ),
+                  ),
+                  onTap: () => _onSignOut(drawerContext),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -173,7 +182,7 @@ class _MasterShellState extends State<MasterShell> {
     );
   }
 
-  Widget _buildMasterMenuItem(IconData icon, String label, int index) {
+  Widget _buildMasterMenuItem(BuildContext drawerContext, IconData icon, String label, int index) {
     final selected = _currentIndex == index;
     final theme = Theme.of(context);
     final color = selected
@@ -196,7 +205,7 @@ class _MasterShellState extends State<MasterShell> {
         borderRadius: BorderRadius.circular(12),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      onTap: () => _onPageSelected(index),
+      onTap: () => _onPageSelected(index, drawerContext),
     );
   }
 
@@ -229,3 +238,4 @@ class _MasterShellState extends State<MasterShell> {
     return '?';
   }
 }
+

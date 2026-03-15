@@ -1,4 +1,4 @@
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:bellory/core/database/tenant_firestore.dart';
 import '../../domain/entities/manual_block.dart';
 import '../../domain/repositories/manual_block_repository.dart';
 import '../models/manual_block_model.dart';
@@ -40,3 +40,4 @@ class ManualBlockRepositoryImpl implements ManualBlockRepository {
         .toList();
   }
 }
+

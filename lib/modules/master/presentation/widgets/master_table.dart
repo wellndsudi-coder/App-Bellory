@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 /// Tabela reutilizável para o painel Master.
 class MasterTable extends StatelessWidget {
@@ -35,3 +35,4 @@ class MasterTable extends StatelessWidget {
     );
   }
 }
+

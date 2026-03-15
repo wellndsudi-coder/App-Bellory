@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 /// Modo do menu lateral conforme a role do usuário.
 enum SidebarMode {
@@ -9,7 +9,7 @@ enum SidebarMode {
   client,
 }
 
-/// Menu lateral conforme design FoxLink Studio.
+/// Menu lateral conforme design Bellory.
 class AppSidebar extends StatelessWidget {
   final SidebarMode mode;
   final int currentPageIndex;
@@ -99,10 +99,17 @@ class AppSidebar extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.logout, size: 20, color: AppColors.mutedForeground(context)),
         title: Text(
-          'Sair',
+          'Sair e trocar de conta',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
+            color: AppColors.mutedForeground(context),
+          ),
+        ),
+        subtitle: Text(
+          'Desloga e abre a tela de entrar',
+          style: TextStyle(
+            fontSize: 11,
             color: AppColors.mutedForeground(context),
           ),
         ),
@@ -281,7 +288,7 @@ class _SidebarHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  tenantName ?? 'FoX LinK',
+                  tenantName ?? 'Bellory',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -331,3 +338,4 @@ class _SidebarHeader extends StatelessWidget {
     );
   }
 }
+

@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/config/plan_config.dart';
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/subscription/domain/usecases/check_trial_expired_usecase.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/core/config/plan_config.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/subscription/domain/usecases/check_trial_expired_usecase.dart';
 
 class ProfessionalRemoteDataSource {
 

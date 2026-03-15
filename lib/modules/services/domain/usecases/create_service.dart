@@ -1,7 +1,7 @@
-import '../entities/service.dart';
+﻿import '../entities/service.dart';
 import '../repositories/service_repository.dart';
-import 'package:fox_link_app/modules/subscription/domain/usecases/check_plan_limit_usecase.dart';
-import 'package:fox_link_app/modules/subscription/domain/usecases/check_trial_expired_usecase.dart';
+import 'package:bellory/modules/subscription/domain/usecases/check_plan_limit_usecase.dart';
+import 'package:bellory/modules/subscription/domain/usecases/check_trial_expired_usecase.dart';
 
 import 'get_services.dart';
 
@@ -48,3 +48,4 @@ class CreateService {
     return repository.create(service);
   }
 }
+

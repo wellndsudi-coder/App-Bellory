@@ -1,12 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/modules/master/domain/entities/financial_stats_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/platform_log_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/platform_settings_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/platform_stats_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/plan_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/tenant_entity.dart';
-import 'package:fox_link_app/modules/master/domain/entities/user_entity.dart';
-import 'package:fox_link_app/modules/master/domain/repositories/master_repository.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/modules/master/domain/entities/financial_stats_entity.dart';
+import 'package:bellory/modules/master/domain/entities/platform_log_entity.dart';
+import 'package:bellory/modules/master/domain/entities/platform_settings_entity.dart';
+import 'package:bellory/modules/master/domain/entities/platform_stats_entity.dart';
+import 'package:bellory/modules/master/domain/entities/plan_entity.dart';
+import 'package:bellory/modules/master/domain/entities/tenant_entity.dart';
+import 'package:bellory/modules/master/domain/entities/user_entity.dart';
+import 'package:bellory/modules/master/domain/repositories/master_repository.dart';
 
 /// Datasource Firebase para o módulo Master.
 class MasterRemoteDataSource {
@@ -112,28 +112,45 @@ class MasterRemoteDataSource {
       'trialEnd': Timestamp.fromDate(newEnd),
       'planExpireDate': Timestamp.fromDate(newEnd),
       'expiresAt': Timestamp.fromDate(newEnd),
+      'subscriptionEnd': Timestamp.fromDate(newEnd),
     });
   }
+
+  /// Define a data em que a assinatura expira; após essa data o cliente precisa pedir para liberar mais tempo.
+  Future<void> setTenantExpiration({required String tenantId, required DateTime expirationDate}) async {
+    final endOfDay = DateTime(expirationDate.year, expirationDate.month, expirationDate.day, 23, 59, 59);
+    await _firestore.collection('tenants').doc(tenantId).update({
+      'trialEnd': Timestamp.fromDate(endOfDay),
+      'subscriptionEnd': Timestamp.fromDate(endOfDay),
+      'planExpireDate': Timestamp.fromDate(endOfDay),
+      'expiresAt': Timestamp.fromDate(endOfDay),
+    });
+  }
+
+  static const _planIds = ['basic', 'pro', 'premium'];
 
   Future<List<PlanEntity>> getPlans() async {
     final snapshot = await _firestore
         .collection('plans')
         .get(const GetOptions(source: Source.server));
 
-    if (snapshot.docs.isEmpty) {
-      return _defaultPlans();
-    }
+    final defaults = _defaultPlansMap();
+    final byId = <String, Map<String, dynamic>>{
+      for (final d in snapshot.docs) d.id: d.data(),
+    };
 
-    return snapshot.docs.map((doc) {
-      final d = doc.data();
+    return _planIds.map((id) {
+      final d = byId[id];
+      final def = defaults[id]!;
+      if (d == null) return def;
       return PlanEntity(
-        id: doc.id,
-        name: d['name'] as String? ?? doc.id,
-        price: (d['price'] as num?)?.toDouble() ?? 0,
-        maxProfessionals: d['maxProfessionals'] as int? ?? 2,
-        maxServices: d['maxServices'] as int? ?? 15,
-        maxAddonServices: d['maxAddonServices'] as int? ?? 10,
-        maxUsers: d['maxUsers'] as int? ?? 10,
+        id: id,
+        name: d['name'] as String? ?? def.name,
+        price: (d['price'] as num?)?.toDouble() ?? def.price,
+        maxProfessionals: d['maxProfessionals'] as int? ?? def.maxProfessionals,
+        maxServices: d['maxServices'] as int? ?? def.maxServices,
+        maxAddonServices: d['maxAddonServices'] as int? ?? def.maxAddonServices,
+        maxUsers: d['maxUsers'] as int? ?? def.maxUsers,
         features: List<String>.from(d['features'] as List? ?? []),
       );
     }).toList();
@@ -154,9 +171,9 @@ class MasterRemoteDataSource {
     );
   }
 
-  List<PlanEntity> _defaultPlans() {
-    return [
-      const PlanEntity(
+  Map<String, PlanEntity> _defaultPlansMap() {
+    return {
+      'basic': const PlanEntity(
         id: 'basic',
         name: 'Basic',
         price: 29.99,
@@ -166,7 +183,7 @@ class MasterRemoteDataSource {
         maxUsers: 2,
         features: [],
       ),
-      const PlanEntity(
+      'pro': const PlanEntity(
         id: 'pro',
         name: 'Pro',
         price: 49.99,
@@ -176,7 +193,7 @@ class MasterRemoteDataSource {
         maxUsers: 10,
         features: [],
       ),
-      const PlanEntity(
+      'premium': const PlanEntity(
         id: 'premium',
         name: 'Premium',
         price: 89.99,
@@ -186,7 +203,7 @@ class MasterRemoteDataSource {
         maxUsers: 999999,
         features: [],
       ),
-    ];
+    };
   }
 
   Future<MasterMetrics> getMetrics() async {
@@ -384,11 +401,13 @@ class MasterRemoteDataSource {
     final d = doc.data();
     if (d == null) return const PlatformSettingsEntity();
     return PlatformSettingsEntity(
-      platformName: d['platformName'] as String? ?? 'Fox Link',
+      platformName: d['platformName'] as String? ?? 'Bellory',
       supportEmail: d['supportEmail'] as String? ?? '',
       defaultTrialDays: d['defaultTrialDays'] as int? ?? 30,
       defaultPlan: d['defaultPlan'] as String? ?? 'basic',
       platformDomain: d['platformDomain'] as String? ?? '',
+      primaryColorHex: d['primaryColorHex'] as String? ?? 'FF6A00',
+      logoUrl: d['logoUrl'] as String? ?? '',
     );
   }
 
@@ -402,6 +421,9 @@ class MasterRemoteDataSource {
       'defaultTrialDays': settings.defaultTrialDays,
       'defaultPlan': settings.defaultPlan,
       'platformDomain': settings.platformDomain,
+      'primaryColorHex': settings.primaryColorHex,
+      'logoUrl': settings.logoUrl,
     }, SetOptions(merge: true));
   }
 }
+

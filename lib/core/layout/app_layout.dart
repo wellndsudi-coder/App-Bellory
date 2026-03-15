@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
 
 /// Layout central: Scaffold + Drawer (AppSidebar) + AppBar padronizada.
 /// Em tablet (>= 600px), sidebar fica persistente. Em web, conteúdo limitado a maxContentWidth.
@@ -143,3 +143,4 @@ class AppLayout extends StatelessWidget {
     );
   }
 }
+

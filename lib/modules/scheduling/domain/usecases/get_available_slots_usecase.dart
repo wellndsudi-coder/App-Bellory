@@ -1,7 +1,7 @@
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/domain/entities/tenant_config.dart';
-import 'package:fox_link_app/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
+﻿import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
+import 'package:bellory/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
 
 import '../../../availability/domain/entities/availability.dart';
 import '../../../availability/domain/entities/daily_override.dart';

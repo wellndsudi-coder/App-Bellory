@@ -1,8 +1,8 @@
-import 'package:fox_link_app/core/utils/appointment_status_label.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
+﻿import 'package:bellory/core/utils/appointment_status_label.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
 
 class TimeGridBlock {
   final String appointmentId;
@@ -266,3 +266,4 @@ class GetWeeklyTimeGridUseCase {
     }
   }
 }
+

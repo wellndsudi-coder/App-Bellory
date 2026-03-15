@@ -1,6 +1,6 @@
-import 'package:fox_link_app/modules/auth/domain/entities/invite_entity.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/invite_repository.dart';
-import 'package:fox_link_app/modules/auth/infra/datasources/invite_remote_datasource.dart';
+﻿import 'package:bellory/modules/auth/domain/entities/invite_entity.dart';
+import 'package:bellory/modules/auth/domain/repositories/invite_repository.dart';
+import 'package:bellory/modules/auth/infra/datasources/invite_remote_datasource.dart';
 
 class InviteRepositoryImpl implements InviteRepository {
 

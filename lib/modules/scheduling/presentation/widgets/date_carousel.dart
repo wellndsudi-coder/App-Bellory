@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 /// Horizontal date carousel with 7-14 days from today.
 /// Each chip shows weekday, day, month. Selected state with scroll to selection.
@@ -163,3 +163,4 @@ class _DateChip extends StatelessWidget {
     );
   }
 }
+

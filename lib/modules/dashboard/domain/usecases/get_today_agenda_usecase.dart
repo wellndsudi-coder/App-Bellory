@@ -1,9 +1,9 @@
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
+﻿import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 /// DTO para exibicao de agendamento na agenda do dia.
 class TodayAppointmentDisplay {
@@ -103,3 +103,4 @@ class GetTodayAgendaUseCase {
     }).toList();
   }
 }
+

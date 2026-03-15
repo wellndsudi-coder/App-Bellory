@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/shared/widgets/loading_skeleton.dart';
+import 'package:bellory/shared/widgets/loading_skeleton.dart';
 
 class AppointmentsLoadingSkeleton extends StatelessWidget {
   const AppointmentsLoadingSkeleton({super.key});
@@ -21,3 +21,4 @@ class AppointmentsLoadingSkeleton extends StatelessWidget {
     );
   }
 }
+

@@ -1,5 +1,5 @@
 class AppConstants {
-  static const String appName = 'Fox Link App';
+  static const String appName = 'Bellory';
 
   // Roles (admin unificado em owner)
   static const String roleOwner = 'owner';

@@ -1,16 +1,16 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_admin_metrics_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_weekly_revenue_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_top_services_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_top_professionals_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_client_retention_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_occupancy_rate_usecase.dart';
-import 'package:fox_link_app/shared/widgets/dashboard_card.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_admin_metrics_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_weekly_revenue_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_top_services_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_top_professionals_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_client_retention_usecase.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_occupancy_rate_usecase.dart';
+import 'package:bellory/shared/widgets/dashboard_card.dart';
 
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
@@ -420,3 +420,4 @@ class _ReportsPageState extends State<ReportsPage> {
     );
   }
 }
+

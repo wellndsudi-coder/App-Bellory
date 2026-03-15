@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:fox_link_app/modules/scheduling/domain/services/slot_generator.dart';
-import 'package:fox_link_app/modules/availability/domain/entities/availability.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:bellory/modules/scheduling/domain/services/slot_generator.dart';
+import 'package:bellory/modules/availability/domain/entities/availability.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 void main() {
   test('Should not generate slot when there is conflict with approved', () {
@@ -42,3 +42,4 @@ void main() {
     expect(slots.contains(DateTime(2026, 1, 5, 9, 0)), false);
   });
 }
+

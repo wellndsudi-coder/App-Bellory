@@ -1,21 +1,21 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/widgets/auth_welcome_layout.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/auth/infra/auth_api_impl.dart';
-import 'package:fox_link_app/features/login/domain/login_use_case.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/invite_entity.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/invite_repository.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/auth/token_manager.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/auth/infra/auth_api_impl.dart';
+import 'package:bellory/features/login/domain/login_use_case.dart';
+import 'package:bellory/modules/auth/domain/entities/invite_entity.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/modules/auth/domain/repositories/invite_repository.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -322,7 +322,7 @@ class _LoginPageState extends State<LoginPage> {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: _text,
+              color: _primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -350,7 +350,7 @@ class _LoginPageState extends State<LoginPage> {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: _text,
+              color: _primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -379,7 +379,7 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: () => setState(() => _showPassword = !_showPassword),
                 icon: Icon(
                   _showPassword ? Icons.visibility_off : Icons.visibility,
-                  color: _muted,
+                  color: _primary,
                   size: 20,
                 ),
               ),
@@ -450,3 +450,4 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
+

@@ -1,18 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/dashboard/domain/entities/client_appointment_display.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_client_appointments_display_usecase.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_appointment_detail_page.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/widgets/appointment_section.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/widgets/appointments_loading_skeleton.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/widgets/empty_appointments_state.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/accept_reschedule_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/cancel_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/pages/create_appointment_page.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_client_appointments_display_usecase.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_appointment_detail_page.dart';
+import 'package:bellory/modules/dashboard/presentation/widgets/appointment_section.dart';
+import 'package:bellory/modules/dashboard/presentation/widgets/appointments_loading_skeleton.dart';
+import 'package:bellory/modules/dashboard/presentation/widgets/empty_appointments_state.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/accept_reschedule_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/cancel_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/presentation/pages/create_appointment_page.dart';
 
 class ClientAppointmentsPage extends StatefulWidget {
   final VoidCallback? onRefreshNeeded;
@@ -294,3 +294,4 @@ class _RescheduleBanner extends StatelessWidget {
     );
   }
 }
+

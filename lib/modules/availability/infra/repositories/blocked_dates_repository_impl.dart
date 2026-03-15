@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get_it/get_it.dart';
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
 import '../../domain/repositories/blocked_dates_repository.dart';
 
 class BlockedDatesRepositoryImpl

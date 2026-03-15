@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 /// Placeholder: configurações do profissional.
 class ProfessionalSettingsPage extends StatelessWidget {
@@ -36,3 +36,4 @@ class ProfessionalSettingsPage extends StatelessWidget {
     );
   }
 }
+

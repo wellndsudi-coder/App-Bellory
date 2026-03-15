@@ -1,20 +1,20 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/complete_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/reject_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/request_reschedule_usecase.dart';
-import 'package:fox_link_app/modules/services/domain/usecases/get_services.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/complete_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/reject_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/request_reschedule_usecase.dart';
+import 'package:bellory/modules/services/domain/usecases/get_services.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
 import '../widgets/waitlist_dashboard_card.dart';
 
 /// Dashboard do profissional integrado ao ProfessionalShell.
@@ -1210,3 +1210,4 @@ class _PendingAppointmentCard extends StatelessWidget {
     );
   }
 }
+

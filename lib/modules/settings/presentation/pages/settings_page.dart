@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/modules/tenant/presentation/pages/edit_tenant_page.dart';
-import 'package:fox_link_app/modules/settings/presentation/pages/appearance_page.dart';
-import 'package:fox_link_app/modules/settings/presentation/pages/operating_hours_page.dart';
-import 'package:fox_link_app/modules/settings/presentation/widgets/settings_list_item.dart';
-import 'package:fox_link_app/modules/settings/presentation/widgets/settings_section.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/modules/tenant/presentation/pages/edit_tenant_page.dart';
+import 'package:bellory/modules/settings/presentation/pages/appearance_page.dart';
+import 'package:bellory/modules/settings/presentation/pages/operating_hours_page.dart';
+import 'package:bellory/modules/settings/presentation/widgets/settings_list_item.dart';
+import 'package:bellory/modules/settings/presentation/widgets/settings_section.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -114,7 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: 'Versão $_appVersion',
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('FoX LinK v$_appVersion')),
+                    SnackBar(content: Text('Bellory v$_appVersion')),
                   );
                 },
               ),
@@ -127,3 +127,4 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 }
+

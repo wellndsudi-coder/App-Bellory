@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/master_controller.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/modules/master/presentation/controllers/master_controller.dart';
 
 class MasterUsersPage extends StatefulWidget {
   final MasterController controller;
@@ -65,3 +65,4 @@ class _MasterUsersPageState extends State<MasterUsersPage> {
     );
   }
 }
+

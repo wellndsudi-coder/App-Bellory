@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
 
 class DailyAppointmentCount {
   final DateTime date;
@@ -60,3 +60,4 @@ class GetWeeklyAppointmentsUseCase {
 
   String _key(DateTime d) => '${d.year}-${d.month}-${d.day}';
 }
+

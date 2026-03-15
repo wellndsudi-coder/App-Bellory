@@ -1,15 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/theme_presets.dart';
-import 'package:fox_link_app/modules/tenant/domain/entities/white_label_config.dart';
-import 'package:fox_link_app/modules/tenant/domain/usecases/get_white_label_config_usecase.dart';
-import 'package:fox_link_app/shared/theme/white_label_theme.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/theme_presets.dart';
+import 'package:bellory/core/platform_branding/platform_branding_service.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/tenant/domain/entities/white_label_config.dart';
+import 'package:bellory/modules/tenant/domain/usecases/get_white_label_config_usecase.dart';
+import 'package:bellory/shared/theme/white_label_theme.dart';
 
 /// Serviço que aplica configurações de white label (tema, logo, cores) ao app.
+/// Quando nenhum tenant está carregado, usa o branding da plataforma (Master).
 class WhiteLabelService extends ChangeNotifier {
   final GetWhiteLabelConfigUseCase _getConfig;
 
-  WhiteLabelConfig _config = const WhiteLabelConfig(name: 'FoX LinK');
+  WhiteLabelConfig _config = const WhiteLabelConfig(name: 'Bellory');
+  bool _tenantLoaded = false;
 
   WhiteLabelService(this._getConfig);
 
@@ -22,7 +26,10 @@ class WhiteLabelService extends ChangeNotifier {
         ThemePresets.getPresetByName(_config.themePresetName!),
       );
     }
-    final primary = _config.primaryColor ?? AppTheme.primaryColor;
+    Color primary = _config.primaryColor ?? AppTheme.primaryColor;
+    if (!_tenantLoaded) {
+      primary = getIt<PlatformBrandingService>().primaryColor;
+    }
     final secondary = _config.secondaryColor ?? primary;
     final accent = _config.accentColor ?? AppTheme.accentColor;
     return WhiteLabelTheme.buildTenantTheme(
@@ -35,11 +42,14 @@ class WhiteLabelService extends ChangeNotifier {
 
   Future<void> load(String tenantId) async {
     _config = await _getConfig(tenantId);
+    _tenantLoaded = true;
     notifyListeners();
   }
 
   void clear() {
-    _config = const WhiteLabelConfig(name: 'FoX LinK');
+    _config = const WhiteLabelConfig(name: 'Bellory');
+    _tenantLoaded = false;
     notifyListeners();
   }
 }
+

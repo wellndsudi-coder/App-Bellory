@@ -1,11 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/config/plan_config.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/subscription/presentation/pages/plans_page.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/config/plan_config.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/subscription/presentation/pages/plans_page.dart';
 
 class TrialBanner extends StatelessWidget {
   const TrialBanner({super.key});
@@ -79,3 +79,4 @@ class TrialBanner extends StatelessWidget {
     );
   }
 }
+

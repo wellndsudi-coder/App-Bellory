@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/utils/appointment_status_label.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/modules/dashboard/domain/entities/client_appointment_display.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/shared/widgets/status_badge.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/utils/appointment_status_label.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/shared/widgets/status_badge.dart';
 
 class ClientAppointmentCard extends StatelessWidget {
   final ClientAppointmentDisplay display;
@@ -251,3 +251,4 @@ class ClientAppointmentCard extends StatelessWidget {
     return card;
   }
 }
+

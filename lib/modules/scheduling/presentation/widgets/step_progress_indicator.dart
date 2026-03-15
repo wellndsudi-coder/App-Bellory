@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 /// Horizontal 4-step progress: Professional → Services → Date → Time.
 /// Highlights completed and current step with smooth animations.
@@ -139,3 +139,4 @@ class _StepConnector extends StatelessWidget {
     );
   }
 }
+

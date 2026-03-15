@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/services/domain/entities/service.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/services/domain/entities/service.dart';
 
 /// Single-select base service cards.
 class BaseServiceSelector extends StatelessWidget {
@@ -101,3 +101,4 @@ class BaseServiceSelector extends StatelessWidget {
     );
   }
 }
+

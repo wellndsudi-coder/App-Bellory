@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/modules/master/domain/entities/subscription_entity.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/modules/master/domain/entities/subscription_entity.dart';
 
 /// Datasource Firebase para assinaturas.
 class SubscriptionRemoteDataSource {
@@ -51,3 +51,4 @@ class SubscriptionRemoteDataSource {
     return (d?['price'] as num?)?.toDouble() ?? 0;
   }
 }
+

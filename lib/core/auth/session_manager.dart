@@ -1,11 +1,11 @@
-import 'package:fox_link_app/core/auth/auth_api.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/auth/token_manager.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/auth/infra/datasources/auth_remote_datasource.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
+﻿import 'package:bellory/core/auth/auth_api.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/auth/token_manager.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/auth/infra/datasources/auth_remote_datasource.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
 
 /// Manages session lifecycle: validation, token refresh, logout.
 class SessionManager {
@@ -215,3 +215,4 @@ class SessionManager {
     _authState.setUnauthenticated();
   }
 }
+

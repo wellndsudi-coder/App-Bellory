@@ -1,5 +1,5 @@
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
+﻿import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
 
 class WeeklyScheduleView {
   final DateTime date;

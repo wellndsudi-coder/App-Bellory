@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 class TrialExpiredPage extends StatelessWidget {
@@ -30,7 +30,7 @@ class TrialExpiredPage extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                "Para continuar utilizando o Fox Link, escolha um plano.",
+                "Para continuar utilizando o Bellory, escolha um plano.",
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16),
               ),

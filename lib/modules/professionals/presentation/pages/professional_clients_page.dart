@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/widgets/agenda_create_appointment_sheet.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
+import 'package:bellory/modules/scheduling/presentation/widgets/agenda_create_appointment_sheet.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 class ProfessionalClientsPage extends StatefulWidget {
   const ProfessionalClientsPage({super.key});
@@ -457,3 +457,4 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
+

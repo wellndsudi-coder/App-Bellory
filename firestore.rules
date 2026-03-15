@@ -1,0 +1,26 @@
+rules_version = '2';
+// Regras do Firestore para o Bellory.
+// Após alterar, faça deploy: firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Convites pendentes: usuário autenticado só pode ler/deletar o documento do próprio e-mail.
+    // Usado no fluxo "Criar conta" após o registro no Firebase Auth.
+    match /users_pending/{email} {
+      allow get, delete: if request.auth != null && request.auth.token.email == email;
+      allow create: if false; // Apenas backend/admin cria convites
+    }
+
+    // Perfil do usuário: cada um só escreve no próprio documento (uid).
+    match /users/{userId} {
+      allow read, create, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Coleções por tenant (tenants/{tenantId}/...). Ajuste conforme sua lógica de roles.
+    match /tenants/{tenantId}/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/master_controller.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/master/presentation/controllers/master_controller.dart';
 
 class MasterLogsPage extends StatefulWidget {
   final MasterController controller;
@@ -81,3 +81,4 @@ class _MasterLogsPageState extends State<MasterLogsPage> {
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} '
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
+

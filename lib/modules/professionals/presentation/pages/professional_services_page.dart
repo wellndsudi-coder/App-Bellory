@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/modules/services/domain/entities/service.dart';
-import 'package:fox_link_app/modules/services/domain/usecases/get_services.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/services/domain/entities/service.dart';
+import 'package:bellory/modules/services/domain/usecases/get_services.dart';
 
 class ProfessionalServicesPage extends StatefulWidget {
   const ProfessionalServicesPage({super.key});
@@ -236,3 +236,4 @@ class _ProfessionalServicesPageState extends State<ProfessionalServicesPage> {
     );
   }
 }
+

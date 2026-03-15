@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 class AdminDashboardHeader extends StatelessWidget {
   final String userName;
@@ -76,3 +76,4 @@ class AdminDashboardHeader extends StatelessWidget {
     );
   }
 }
+

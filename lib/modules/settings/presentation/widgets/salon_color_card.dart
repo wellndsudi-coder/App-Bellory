@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-/// Cores disponíveis para o salão (design FoxLink Studio).
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+/// Cores disponíveis para o salão (design Bellory).
 final List<Color> _salonColors = [
   const Color(0xFFF97316), // Primary orange
   const Color(0xFF2563EB), // Blue
@@ -93,3 +93,4 @@ class SalonColorCard extends StatelessWidget {
     return a.value == b.value;
   }
 }
+

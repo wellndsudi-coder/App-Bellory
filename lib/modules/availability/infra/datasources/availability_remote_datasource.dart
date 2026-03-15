@@ -1,4 +1,4 @@
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:bellory/core/database/tenant_firestore.dart';
 
 import '../models/availability_model.dart';
 import '../models/daily_override_model.dart';

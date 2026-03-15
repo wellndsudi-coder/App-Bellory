@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/config/plan_config.dart';
+import 'package:bellory/core/config/plan_config.dart';
 
 class MasterDashboard extends StatelessWidget {
   const MasterDashboard({super.key});
@@ -33,7 +33,7 @@ class MasterDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Painel Master - Fox Link"),
+        title: const Text("Painel Master - Bellory"),
       ),
       body: Column(
         children: [

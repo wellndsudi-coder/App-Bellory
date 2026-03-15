@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 /// Premium professional selection dropdown for scheduling.
 class ProfessionalDropdown extends StatelessWidget {
@@ -80,3 +80,4 @@ class ProfessionalDropdown extends StatelessWidget {
     );
   }
 }
+

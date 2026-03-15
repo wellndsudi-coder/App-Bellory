@@ -1,17 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/core/auth/auth_state.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/auth_repository.dart';
-import 'package:fox_link_app/modules/auth/domain/repositories/invite_repository.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/auth/auth_state.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/modules/auth/domain/repositories/auth_repository.dart';
+import 'package:bellory/modules/auth/domain/repositories/invite_repository.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
 
 
 class LoginPage extends StatefulWidget {
@@ -213,14 +214,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Cores fixas para login (sem white label)
-  static const _loginPrimary = Color(0xFFFF6A00);
-  static const _loginBackground = Color(0xFFF7F9FC);
-  static const _loginText = Color(0xFF1F2937);
-  static const _loginBorder = Color(0xFFE5E7EB);
-  static const _loginMuted = Color(0xFF64748B);
-  static const _loginFill = Color(0xFFFFFFFF);
-
   void _redirectByRoles(List<String> roles) {
     if (roles.contains('owner') || roles.contains('admin')) {
       context.go('/admin');
@@ -233,225 +226,218 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _loginBackground,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 448),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 32),
+    return Theme(
+      data: AuthWelcomeColors.authTheme(context),
+      child: Scaffold(
+        body: Container(
+          decoration: AuthWelcomeColors.backgroundDecoration,
+          child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 448),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 32),
 
-                // Logo
-                Center(
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: _loginPrimary.withValues(alpha: 0.12),
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.borderRadius),
-                      border: Border.all(color: _loginBorder),
-                    ),
-                    child: Center(
-                      child: Text('🦊', style: const TextStyle(fontSize: 44)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'FoX LinK',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: _loginText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Agendamento inteligente',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: _loginMuted,
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Form
-                Text(
-                  'E-mail',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: _loginText,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    hintText: 'E-mail',
-                    filled: true,
-                    fillColor: _loginFill,
-                    border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.borderRadius),
-                      borderSide: const BorderSide(color: _loginBorder),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.borderRadius),
-                      borderSide: const BorderSide(color: _loginBorder),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                Text(
-                  'Senha',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: _loginText,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Stack(
-                  alignment: Alignment.centerRight,
-                  children: [
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: !_showPassword,
-                      decoration: InputDecoration(
-                        hintText: 'Senha',
-                        filled: true,
-                        fillColor: _loginFill,
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.borderRadius),
-                          borderSide: const BorderSide(color: _loginBorder),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.borderRadius),
-                          borderSide: const BorderSide(color: _loginBorder),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                  Center(
+                    child: Image.asset(
+                      'assets/images/logo_bellory.png',
+                      height: 56,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Text(
+                        'Bellory',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: AuthWelcomeColors.textPrimary,
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () =>
-                          setState(() => _showPassword = !_showPassword),
-                      icon: Icon(
-                        _showPassword
-                            ? Icons.visibility_off
-                            : Icons.visibility,
-                        color: _loginMuted,
-                        size: 20,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Agendamento inteligente',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AuthWelcomeColors.textMuted,
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  Text(
+                    'E-mail',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AuthWelcomeColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      hintText: 'E-mail',
+                      filled: true,
+                      fillColor: AuthWelcomeColors.cardFill,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AuthWelcomeColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AuthWelcomeColors.border),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
                       ),
                     ),
-                  ],
-                ),
+                  ),
 
-                const SizedBox(height: 8),
+                  const SizedBox(height: 16),
 
-                GestureDetector(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Em breve')),
-                    );
-                  },
-                  child: Text(
-                    'Esqueceu a senha?',
+                  const Text(
+                    'Senha',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: _loginPrimary,
+                      color: AuthWelcomeColors.textPrimary,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 24),
-
-                SizedBox(
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _loginPrimary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.borderRadius),
-                      ),
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Text(
-                            'Entrar',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                  const SizedBox(height: 8),
+                  Stack(
+                    alignment: Alignment.centerRight,
+                    children: [
+                      TextField(
+                        controller: _passwordController,
+                        obscureText: !_showPassword,
+                        decoration: InputDecoration(
+                          hintText: 'Senha',
+                          filled: true,
+                          fillColor: AuthWelcomeColors.cardFill,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: AuthWelcomeColors.border),
                           ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: AuthWelcomeColors.border),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
+                        icon: Icon(
+                          _showPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                          color: AuthWelcomeColors.textMuted,
+                          size: 20,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
 
-                const SizedBox(height: 24),
+                  const SizedBox(height: 8),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Não tem conta? ',
+                  GestureDetector(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Em breve')),
+                      );
+                    },
+                    child: const Text(
+                      'Esqueceu a senha?',
                       style: TextStyle(
                         fontSize: 14,
-                        color: _loginMuted,
+                        fontWeight: FontWeight.w500,
+                        color: AuthWelcomeColors.primary,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => context.go('/register'),
-                      child: Text(
-                        'Criar conta',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: _loginPrimary,
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: Material(
+                      color: _isLoading
+                          ? AuthWelcomeColors.primary.withValues(alpha: 0.8)
+                          : AuthWelcomeColors.primary,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: _isLoading ? null : _submit,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Center(
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Entrar',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
 
-                const SizedBox(height: 32),
-              ],
+                  const SizedBox(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Não tem conta? ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AuthWelcomeColors.textMuted,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => context.go('/register'),
+                        child: const Text(
+                          'Criar conta',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AuthWelcomeColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 32),
+                ],
+              ),
             ),
           ),
         ),
       ),
+      ),
     );
   }
 }
+

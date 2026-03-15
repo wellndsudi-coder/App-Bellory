@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 class ClientsPage extends StatefulWidget {
   const ClientsPage({super.key});
@@ -192,3 +192,4 @@ class _ClientTile extends StatelessWidget {
     );
   }
 }
+

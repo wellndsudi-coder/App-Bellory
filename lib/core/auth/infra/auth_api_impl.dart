@@ -1,5 +1,5 @@
-import 'package:fox_link_app/core/auth/auth_api.dart';
-import 'package:fox_link_app/core/auth/token_response.dart';
+﻿import 'package:bellory/core/auth/auth_api.dart';
+import 'package:bellory/core/auth/token_response.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 /// Auth API implementation. Uses Firebase Auth for credentials, then returns
@@ -67,3 +67,4 @@ class AuthException implements Exception {
   @override
   String toString() => message;
 }
+

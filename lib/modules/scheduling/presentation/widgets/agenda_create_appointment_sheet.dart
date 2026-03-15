@@ -1,23 +1,23 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/modules/services/domain/entities/service.dart';
-import 'package:fox_link_app/modules/services/domain/usecases/get_services.dart';
-import 'package:fox_link_app/modules/services/domain/usecases/get_addons_for_base_service_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/controllers/schedule_controller.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/widgets/base_service_selector.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/widgets/addon_selector.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/modules/services/domain/entities/service.dart';
+import 'package:bellory/modules/services/domain/usecases/get_services.dart';
+import 'package:bellory/modules/services/domain/usecases/get_addons_for_base_service_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
+import 'package:bellory/modules/scheduling/presentation/controllers/schedule_controller.dart';
+import 'package:bellory/modules/scheduling/presentation/widgets/base_service_selector.dart';
+import 'package:bellory/modules/scheduling/presentation/widgets/addon_selector.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 /// Sheet para criar agendamento direto na agenda: cliente + serviço, sem trocar de página.
 class AgendaCreateAppointmentSheet extends StatefulWidget {
@@ -662,3 +662,4 @@ class _AgendaCreateAppointmentSheetState
     );
   }
 }
+

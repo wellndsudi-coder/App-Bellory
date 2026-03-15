@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/widgets/client_shell.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/widgets/client_shell.dart';
 
 /// Wrapper para ClientShell. Use ClientShell diretamente em novas navegações.
 class ClientDashboard extends StatelessWidget {

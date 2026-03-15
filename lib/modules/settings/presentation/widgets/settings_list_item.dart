@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 /// Item de lista padronizado para telas de configuração.
 class SettingsListItem extends StatelessWidget {
@@ -76,3 +76,4 @@ class SettingsListItem extends StatelessWidget {
     );
   }
 }
+

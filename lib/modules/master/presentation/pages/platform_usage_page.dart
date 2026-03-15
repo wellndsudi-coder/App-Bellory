@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/master_controller.dart';
-import 'package:fox_link_app/modules/master/presentation/widgets/stats_card.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/modules/master/presentation/controllers/master_controller.dart';
+import 'package:bellory/modules/master/presentation/widgets/stats_card.dart';
 
 class MasterPlatformUsagePage extends StatefulWidget {
   final MasterController controller;
@@ -99,3 +99,4 @@ class _MasterPlatformUsagePageState extends State<MasterPlatformUsagePage> {
     );
   }
 }
+

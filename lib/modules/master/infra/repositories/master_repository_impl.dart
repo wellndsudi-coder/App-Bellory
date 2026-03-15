@@ -45,6 +45,10 @@ class MasterRepositoryImpl implements MasterRepository {
       dataSource.extendTrial(tenantId: tenantId, days: days);
 
   @override
+  Future<void> setTenantExpiration({required String tenantId, required DateTime expirationDate}) =>
+      dataSource.setTenantExpiration(tenantId: tenantId, expirationDate: expirationDate);
+
+  @override
   Future<List<PlanEntity>> getPlans() => dataSource.getPlans();
 
   @override
@@ -68,8 +72,18 @@ class MasterRepositoryImpl implements MasterRepository {
   Future<List<MasterUserEntity>> getUsers() => dataSource.getUsers();
 
   @override
-  Future<PlatformStatsEntity> getPlatformStats() =>
-      dataSource.getPlatformStats();
+  Future<PlatformStatsEntity> getPlatformStats() async {
+    try {
+      return await dataSource.getPlatformStats();
+    } catch (_) {
+      return const PlatformStatsEntity(
+        appointmentsToday: 0,
+        appointmentsMonth: 0,
+        activeProfessionals: 0,
+        activeTenants: 0,
+      );
+    }
+  }
 
   @override
   Future<FinancialStatsEntity> getFinancialStats() async {

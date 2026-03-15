@@ -1,8 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/waitlist/domain/entities/waitlist_entry.dart';
+import 'package:bellory/core/database/tenant_firestore.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/waitlist/domain/entities/waitlist_entry.dart';
 
 abstract class WaitlistRemoteDataSource {
   Stream<List<WaitlistEntry>> streamWeeklyWaitlist(String? professionalId);
@@ -107,3 +107,4 @@ class WaitlistRemoteDataSourceImpl implements WaitlistRemoteDataSource {
     });
   }
 }
+

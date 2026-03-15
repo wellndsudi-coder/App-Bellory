@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,10 +16,10 @@ import '../widgets/today_overview_card.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/weekly_occupancy_card.dart';
 import '../widgets/smart_insights_section.dart';
-import 'package:fox_link_app/shared/widgets/appointment_card.dart';
-import 'package:fox_link_app/shared/widgets/dashboard_card.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+import 'package:bellory/shared/widgets/appointment_card.dart';
+import 'package:bellory/shared/widgets/dashboard_card.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 
 enum WeeklyChartMode { revenue, appointments }
 
@@ -623,3 +623,4 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
 }
+

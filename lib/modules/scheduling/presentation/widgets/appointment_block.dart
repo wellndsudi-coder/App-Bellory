@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_weekly_timegrid_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_weekly_timegrid_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 /// Payload for drag and drop
 class AppointmentDragPayload {
@@ -246,3 +246,4 @@ class _AppointmentBlockState extends State<AppointmentBlock> {
     );
   }
 }
+

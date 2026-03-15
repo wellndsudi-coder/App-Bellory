@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
-import 'package:fox_link_app/modules/users/domain/repositories/user_repository.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
+import 'package:bellory/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 class WaitlistDashboardCard extends StatefulWidget {
   final String? professionalId;
@@ -433,3 +433,4 @@ class _WaitlistChipButton extends StatelessWidget {
     );
   }
 }
+

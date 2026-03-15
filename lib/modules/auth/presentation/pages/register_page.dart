@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/auth/domain/usecases/register_user_usecase.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/auth/domain/usecases/register_user_usecase.dart';
+import 'package:bellory/modules/auth/presentation/pages/verify_email_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -23,9 +23,9 @@ class _RegisterPageState extends State<RegisterPage> {
 
   final _registerUseCase = getIt<RegisterUserUseCase>();
   final _session = getIt<TenantSession>();
-  final _whiteLabel = getIt<WhiteLabelService>();
 
   bool _showPassword = false;
+  bool _showConfirmPassword = false;
   bool _isLoading = false;
 
   @override
@@ -38,17 +38,25 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+  /// Apenas dígitos do telefone (para validação e envio).
+  String _getPhoneDigits() {
+    return _phoneController.text.replaceAll(RegExp(r'\D'), '');
+  }
+
   String? _validate() {
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
-    final phone = _phoneController.text.trim();
+    final phoneDigits = _getPhoneDigits();
     final password = _passwordController.text;
     final confirm = _confirmPasswordController.text;
 
     if (name.isEmpty) return 'Informe seu nome.';
     if (email.isEmpty) return 'Informe seu email.';
     if (!email.contains('@')) return 'Email inválido.';
-    if (phone.isEmpty) return 'Informe seu telefone.';
+    if (phoneDigits.isEmpty) return 'Informe seu telefone.';
+    if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+      return 'Telefone inválido. Use (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX.';
+    }
     if (password.isEmpty) return 'Informe a senha.';
     if (password.length < 6) return 'Senha deve ter no mínimo 6 caracteres.';
     if (password != confirm) return 'As senhas não coincidem.';
@@ -71,7 +79,7 @@ class _RegisterPageState extends State<RegisterPage> {
       final result = await _registerUseCase.execute(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
-        phone: _phoneController.text.trim(),
+        phone: _getPhoneDigits(),
         password: _passwordController.text,
       );
 
@@ -87,9 +95,12 @@ class _RegisterPageState extends State<RegisterPage> {
         if (result.professionalId != null) {
           _session.setProfessionalId(result.professionalId!);
         }
-        await _whiteLabel.load(result.tenantId!);
+        final payload = VerifyEmailPayload(
+          email: result.email,
+          isProfessional: true,
+        );
         if (!mounted) return;
-        context.go('/professional');
+        context.go('/verify-email', extra: payload);
         return;
       }
 
@@ -97,7 +108,12 @@ class _RegisterPageState extends State<RegisterPage> {
         throw Exception('Erro ao processar cadastro.');
       }
 
-      context.go('/onboarding', extra: result.onboardingData!);
+      final payload = VerifyEmailPayload(
+        email: result.email,
+        onboardingData: result.onboardingData,
+        isProfessional: false,
+      );
+      context.go('/verify-email', extra: payload);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -111,14 +127,18 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  InputDecoration _inputDecoration(BuildContext context, String hint) {
+  InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: AppColors.fillColor(context),
+      fillColor: AuthWelcomeColors.cardFill,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppTheme.borderRadius),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AuthWelcomeColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AuthWelcomeColors.border),
       ),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -127,220 +147,274 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background(context),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 24),
+    return Theme(
+      data: AuthWelcomeColors.authTheme(context),
+      child: Scaffold(
+        body: Container(
+          decoration: AuthWelcomeColors.backgroundDecoration,
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
 
-              GestureDetector(
-                onTap: () => context.go('/'),
-                child: Row(
+                GestureDetector(
+                  onTap: () => context.go('/'),
+                  child: Row(
+                    children: [
+                      Icon(Icons.arrow_back,
+                          size: 18, color: AuthWelcomeColors.textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Voltar',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AuthWelcomeColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                const Text(
+                  'Criar conta',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AuthWelcomeColors.textPrimary,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Preencha seus dados para começar',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AuthWelcomeColors.textMuted,
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                const Text(
+                  'Nome completo',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nameController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: _inputDecoration('Nome completo'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'E-mail',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: _inputDecoration('E-mail'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Telefone (obrigatório)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [_BrazilianPhoneInputFormatter()],
+                  decoration: _inputDecoration('(00) 00000-0000'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Senha',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Stack(
+                  alignment: Alignment.centerRight,
                   children: [
-                    Icon(Icons.arrow_back,
-                        size: 18, color: AppColors.mutedForeground(context)),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Voltar',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.mutedForeground(context),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: !_showPassword,
+                      decoration: _inputDecoration('Senha'),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                      icon: Icon(
+                        _showPassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: AuthWelcomeColors.textMuted,
+                        size: 20,
                       ),
                     ),
                   ],
                 ),
-              ),
 
-              const SizedBox(height: 32),
+                const SizedBox(height: 16),
 
-              Text(
-                'Criar conta',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Preencha seus dados para começar',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.mutedForeground(context),
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              Text(
-                'Nome completo',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _inputDecoration(context, 'Nome completo'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'E-mail',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-                decoration: _inputDecoration(context, 'E-mail'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Telefone',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: _inputDecoration(context, 'Telefone'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Senha',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Stack(
-                alignment: Alignment.centerRight,
-                children: [
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: !_showPassword,
-                    decoration: _inputDecoration(context, 'Senha'),
+                const Text(
+                  'Confirmar senha',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        setState(() => _showPassword = !_showPassword),
-                    icon: Icon(
-                      _showPassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                      color: AppColors.mutedForeground(context),
-                      size: 20,
+                ),
+                const SizedBox(height: 8),
+                Stack(
+                  alignment: Alignment.centerRight,
+                  children: [
+                    TextField(
+                      controller: _confirmPasswordController,
+                      obscureText: !_showConfirmPassword,
+                      decoration: _inputDecoration('Confirmar senha'),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Confirmar senha',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _confirmPasswordController,
-                obscureText: true,
-                decoration: _inputDecoration(context, 'Confirmar senha'),
-              ),
-
-              const SizedBox(height: 32),
-
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary(context),
-                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.borderRadius),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Criar conta',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Já tem conta? ',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.mutedForeground(context),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => context.go('/'),
-                    child: Text(
-                      'Entrar',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary(context),
+                    IconButton(
+                      onPressed: () => setState(
+                          () => _showConfirmPassword = !_showConfirmPassword),
+                      icon: Icon(
+                        _showConfirmPassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: AuthWelcomeColors.textMuted,
+                        size: 20,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AuthWelcomeColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Criar conta',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                ),
               ),
 
-              const SizedBox(height: 32),
-            ],
+                const SizedBox(height: 24),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Já tem conta? ',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AuthWelcomeColors.textMuted,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => context.go('/'),
+                      child: const Text(
+                        'Entrar',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AuthWelcomeColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+              ],
+            ),
           ),
         ),
+      ),
       ),
     );
   }
 }
+
+/// Formata o campo de telefone no padrão brasileiro: (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX.
+class _BrazilianPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 11) return oldValue;
+
+    String formatted;
+    if (digits.length <= 2) {
+      formatted = digits.isEmpty ? '' : '($digits';
+    } else if (digits.length <= 6) {
+      formatted = '(${digits.substring(0, 2)}) ${digits.substring(2)}';
+    } else if (digits.length <= 10) {
+      formatted =
+          '(${digits.substring(0, 2)}) ${digits.substring(2, 6)}-${digits.substring(6)}';
+    } else {
+      formatted =
+          '(${digits.substring(0, 2)}) ${digits.substring(2, 7)}-${digits.substring(7, 11)}';
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+

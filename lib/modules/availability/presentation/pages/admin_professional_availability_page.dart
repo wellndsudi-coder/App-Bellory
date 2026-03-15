@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_colors.dart';
 import 'professional_availability_page.dart';
 
 /// Admin: editar horários de qualquer profissional.
@@ -35,3 +35,4 @@ class AdminProfessionalAvailabilityPage extends StatelessWidget {
     );
   }
 }
+

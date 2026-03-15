@@ -1,19 +1,19 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/layout/app_layout.dart';
-import 'package:fox_link_app/core/layout/app_sidebar.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
-import 'package:fox_link_app/injection/injection.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/layout/app_layout.dart';
+import 'package:bellory/core/layout/app_sidebar.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
+import 'package:bellory/injection/injection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fox_link_app/core/notification/fcm_token_service.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_appointments_page.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_dashboard_page.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_favorites_page.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_history_page.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/pages/client_profile_page.dart';
-import 'package:fox_link_app/modules/scheduling/presentation/pages/create_appointment_page.dart';
+import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_appointments_page.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_dashboard_page.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_favorites_page.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_history_page.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_profile_page.dart';
+import 'package:bellory/modules/scheduling/presentation/pages/create_appointment_page.dart';
 
 class ClientShell extends StatefulWidget {
   const ClientShell({super.key, this.initialPageIndex = 0});
@@ -198,3 +198,4 @@ class _ClientShellState extends State<ClientShell> {
     );
   }
 }
+

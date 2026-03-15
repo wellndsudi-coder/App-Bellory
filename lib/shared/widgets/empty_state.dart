@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 /// Reusable empty state for lists, selections, and data-driven UIs.
 class EmptyState extends StatelessWidget {
@@ -81,3 +81,4 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+

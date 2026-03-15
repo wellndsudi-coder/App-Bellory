@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
 
 /// Lista de profissionais do time (admin).
 class AdminTeamListPage extends StatelessWidget {
@@ -48,3 +48,4 @@ class AdminTeamListPage extends StatelessWidget {
     );
   }
 }
+

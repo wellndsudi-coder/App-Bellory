@@ -1,4 +1,4 @@
-import 'package:fox_link_app/core/database/tenant_firestore.dart';
+﻿import 'package:bellory/core/database/tenant_firestore.dart';
 
 import '../../domain/entities/service_category.dart';
 
@@ -48,3 +48,4 @@ class ServiceCategoryRemoteDataSourceImpl
     await firestore.collection('service_categories').doc(id).delete();
   }
 }
+

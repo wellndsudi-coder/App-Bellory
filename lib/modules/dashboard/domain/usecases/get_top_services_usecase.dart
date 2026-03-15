@@ -1,6 +1,6 @@
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
+﻿import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
 
 /// DTO para servico mais usado.
 class TopServiceItem {
@@ -67,3 +67,4 @@ class GetTopServicesUseCase {
     return items.take(limit).toList();
   }
 }
+

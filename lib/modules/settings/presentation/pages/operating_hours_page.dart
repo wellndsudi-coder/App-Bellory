@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/tenant/domain/entities/tenant_config.dart';
-import 'package:fox_link_app/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
+import 'package:bellory/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 TimeOfDay _parseTime(String s) {
   final parts = s.split(':');
@@ -326,3 +326,4 @@ class _TimeChip extends StatelessWidget {
     );
   }
 }
+

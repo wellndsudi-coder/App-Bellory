@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/dashboard/domain/entities/client_appointment_display.dart';
-import 'package:fox_link_app/modules/dashboard/presentation/widgets/client_appointment_card.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
+import 'package:bellory/modules/dashboard/presentation/widgets/client_appointment_card.dart';
 
 class AppointmentSection extends StatelessWidget {
   final String title;
@@ -120,3 +120,4 @@ class AppointmentSection extends StatelessWidget {
     );
   }
 }
+

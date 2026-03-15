@@ -17,6 +17,7 @@ import '../../domain/usecases/get_users_usecase.dart';
 import '../../domain/usecases/update_plan_usecase.dart';
 import '../../domain/usecases/block_tenant_usecase.dart';
 import '../../domain/usecases/extend_trial_usecase.dart';
+import '../../domain/usecases/set_tenant_expiration_usecase.dart';
 import '../../domain/usecases/update_tenant_plan_usecase.dart';
 import '../../domain/usecases/update_tenant_status_usecase.dart';
 import '../../domain/usecases/get_settings_usecase.dart';
@@ -28,6 +29,7 @@ class MasterController extends ChangeNotifier {
   final UpdateTenantStatusUseCase updateTenantStatus;
   final BlockTenantUseCase blockTenantUseCase;
   final ExtendTrialUseCase extendTrialUseCase;
+  final SetTenantExpirationUseCase setTenantExpirationUseCase;
   final GetPlansUseCase getPlans;
   final UpdatePlanUseCase updatePlanUseCase;
   final GetMasterMetricsUseCase getMetrics;
@@ -44,6 +46,7 @@ class MasterController extends ChangeNotifier {
     required this.updateTenantStatus,
     required this.blockTenantUseCase,
     required this.extendTrialUseCase,
+    required this.setTenantExpirationUseCase,
     required this.getPlans,
     required this.updatePlanUseCase,
     required this.getMetrics,
@@ -140,6 +143,12 @@ class MasterController extends ChangeNotifier {
 
   Future<void> extendTrial(String tenantId, int days) async {
     await extendTrialUseCase.call(tenantId: tenantId, days: days);
+    await loadTenants();
+  }
+
+  /// Define a data em que a assinatura do salão expira; após isso o cliente precisa pedir para liberar mais tempo.
+  Future<void> setTenantExpiration(String tenantId, DateTime expirationDate) async {
+    await setTenantExpirationUseCase.call(tenantId: tenantId, expirationDate: expirationDate);
     await loadTenants();
   }
 

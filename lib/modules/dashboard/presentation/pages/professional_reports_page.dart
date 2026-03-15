@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/modules/dashboard/domain/usecases/get_professional_metrics_usecase.dart';
-import 'package:fox_link_app/shared/widgets/dashboard_card.dart';
-import 'package:fox_link_app/shared/widgets/app_card.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/modules/dashboard/domain/usecases/get_professional_metrics_usecase.dart';
+import 'package:bellory/shared/widgets/dashboard_card.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
 
 class ProfessionalReportsPage extends StatefulWidget {
   const ProfessionalReportsPage({super.key});
@@ -151,3 +151,4 @@ class _ProfessionalReportsPageState extends State<ProfessionalReportsPage> {
     );
   }
 }
+

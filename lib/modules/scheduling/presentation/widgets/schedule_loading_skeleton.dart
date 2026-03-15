@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
-import 'package:fox_link_app/shared/widgets/loading_skeleton.dart';
+import 'package:bellory/shared/widgets/loading_skeleton.dart';
 
 /// Loading skeleton for the premium schedule page.
 /// Uses shared [ShimmerBox] for shimmer effect.
@@ -37,3 +37,4 @@ class ScheduleLoadingSkeleton extends StatelessWidget {
     );
   }
 }
+

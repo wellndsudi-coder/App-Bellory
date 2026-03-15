@@ -1,5 +1,5 @@
-import 'package:fox_link_app/modules/tenant/domain/entities/white_label_config.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+﻿import 'package:bellory/modules/tenant/domain/entities/white_label_config.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 class GetWhiteLabelConfigUseCase {
   final TenantRemoteDataSource _tenantRemote;
@@ -10,10 +10,10 @@ class GetWhiteLabelConfigUseCase {
     final snapshot = await _tenantRemote.getTenant(tenantId);
     final data = snapshot.data();
     if (data == null) {
-      return const WhiteLabelConfig(name: 'FoX LinK');
+      return const WhiteLabelConfig(name: 'Bellory');
     }
 
-    final name = data['name'] as String? ?? 'FoX LinK';
+    final name = data['name'] as String? ?? 'Bellory';
     final logoUrl = data['logoUrl'] as String?;
     final primaryColor = WhiteLabelConfig.parseColor(data['primaryColor'] as String?);
     final secondaryColor = WhiteLabelConfig.parseColor(data['secondaryColor'] as String?);
@@ -32,3 +32,4 @@ class GetWhiteLabelConfigUseCase {
     );
   }
 }
+

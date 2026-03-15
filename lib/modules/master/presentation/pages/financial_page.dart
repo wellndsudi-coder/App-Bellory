@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fox_link_app/modules/master/presentation/controllers/master_controller.dart';
-import 'package:fox_link_app/modules/master/presentation/widgets/stats_card.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:bellory/modules/master/presentation/controllers/master_controller.dart';
+import 'package:bellory/modules/master/presentation/widgets/stats_card.dart';
 
 class MasterFinancialPage extends StatefulWidget {
   final MasterController controller;
@@ -75,3 +75,4 @@ class _MasterFinancialPageState extends State<MasterFinancialPage> {
     );
   }
 }
+

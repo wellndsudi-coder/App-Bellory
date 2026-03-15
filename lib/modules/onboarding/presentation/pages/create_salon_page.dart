@@ -1,16 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/injection/injection.dart';
-import 'package:fox_link_app/modules/auth/domain/entities/onboarding_data.dart';
-import 'package:fox_link_app/core/widgets/admin_shell.dart';
-import 'package:fox_link_app/modules/professionals/infra/datasources/professional_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
-import 'package:fox_link_app/modules/users/infra/datasources/user_remote_datasource.dart';
-import 'package:fox_link_app/modules/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/injection/injection.dart';
+import 'package:bellory/modules/auth/domain/entities/onboarding_data.dart';
+import 'package:bellory/core/widgets/admin_shell.dart';
+import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/modules/onboarding/presentation/pages/onboarding_page.dart';
 
 class CreateSalonPage extends StatefulWidget {
   final OnboardingData data;
@@ -152,14 +151,18 @@ class _CreateSalonPageState extends State<CreateSalonPage> {
     }
   }
 
-  InputDecoration _inputDecoration(BuildContext context, String hint) {
+  InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: AppColors.fillColor(context),
+      fillColor: AuthWelcomeColors.cardFill,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppTheme.borderRadius),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AuthWelcomeColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AuthWelcomeColors.border),
       ),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -168,200 +171,207 @@ class _CreateSalonPageState extends State<CreateSalonPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background(context),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 24),
+    return Theme(
+      data: AuthWelcomeColors.authTheme(context),
+      child: Scaffold(
+        body: Container(
+          decoration: AuthWelcomeColors.backgroundDecoration,
+          child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
 
-              GestureDetector(
-                onTap: () => Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => OnboardingPage(data: widget.data),
+                GestureDetector(
+                  onTap: () => Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OnboardingPage(data: widget.data),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.arrow_back,
+                          size: 18, color: AuthWelcomeColors.textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Voltar',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AuthWelcomeColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
+
+                const SizedBox(height: 32),
+
+                const Text(
+                  'Criar salão',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AuthWelcomeColors.textPrimary,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Informe os dados do seu estabelecimento',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AuthWelcomeColors.textMuted,
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                const Text(
+                  'Nome do salão',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _salonNameController,
+                  decoration: _inputDecoration('Nome do salão'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Endereço',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _addressController,
+                  decoration: _inputDecoration('Endereço'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Cidade',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _cityController,
+                  decoration: _inputDecoration('Cidade'),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Telefone',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuthWelcomeColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: _inputDecoration('Telefone'),
+                ),
+
+                const SizedBox(height: 24),
+
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.arrow_back,
-                        size: 18, color: AppColors.mutedForeground(context)),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Voltar',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.mutedForeground(context),
+                    Checkbox(
+                      value: _alsoAttendsClients,
+                      onChanged: (v) {
+                        setState(() => _alsoAttendsClients = v ?? false);
+                      },
+                      activeColor: AuthWelcomeColors.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                          'Também atendo clientes',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AuthWelcomeColors.textPrimary,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(height: 32),
-
-              Text(
-                'Criar salão',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Informe os dados do seu estabelecimento',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.mutedForeground(context),
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              Text(
-                'Nome do salão',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _salonNameController,
-                decoration: _inputDecoration(context, 'Nome do salão'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Endereço',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _addressController,
-                decoration: _inputDecoration(context, 'Endereço'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Cidade',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _cityController,
-                decoration: _inputDecoration(context, 'Cidade'),
-              ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                'Telefone',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: _inputDecoration(context, 'Telefone'),
-              ),
-
-              const SizedBox(height: 24),
-
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Checkbox(
-                    value: _alsoAttendsClients,
-                    onChanged: (v) {
-                      setState(() => _alsoAttendsClients = v ?? false);
-                    },
-                    activeColor: AppColors.primary(context),
+                Padding(
+                  padding: const EdgeInsets.only(left: 48),
+                  child: Text(
+                    'Você aparecerá na agenda e poderá receber agendamentos',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AuthWelcomeColors.textMuted,
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Também atendo clientes',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textPrimary(context),
-                        ),
+                ),
+
+                const SizedBox(height: 32),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _create,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AuthWelcomeColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 48),
-                child: Text(
-                  'Você aparecerá na agenda e poderá receber agendamentos',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.mutedForeground(context),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Criar salão',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 32),
-
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _create,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary(context),
-                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.borderRadius),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Criar salão',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 32),
-            ],
+                const SizedBox(height: 32),
+              ],
+            ),
           ),
         ),
+      ),
       ),
     );
   }
 }
+

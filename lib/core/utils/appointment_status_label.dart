@@ -1,5 +1,5 @@
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
+﻿import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 /// Retorna o rótulo amigável do status do agendamento para exibição.
 String getAppointmentStatusLabel(Appointment appointment) {
@@ -26,3 +26,4 @@ String getAppointmentStatusLabel(Appointment appointment) {
       return 'Lista de espera';
   }
 }
+

@@ -6,10 +6,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
-import 'package:fox_link_app/core/white_label/white_label_service.dart';
-import 'package:fox_link_app/core/routes/app_router.dart';
-import 'package:fox_link_app/injection/injection.dart';
+import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/platform_branding/platform_branding_service.dart';
+import 'package:bellory/core/white_label/white_label_service.dart';
+import 'package:bellory/core/routes/app_router.dart';
+import 'package:bellory/injection/injection.dart';
 import 'firebase_options.dart';
 
 @pragma('vm:entry-point')
@@ -66,25 +67,28 @@ void main() async {
 
   await setupInjection();
 
+  await getIt<PlatformBrandingService>().load();
+
   final router = createAppRouter();
   _setupFcmNotificationTapHandler(router);
-  runApp(FoxLinkApp(router: router));
+  runApp(BelloryApp(router: router));
 }
 
-class FoxLinkApp extends StatelessWidget {
-  const FoxLinkApp({super.key, required this.router});
+class BelloryApp extends StatelessWidget {
+  const BelloryApp({super.key, required this.router});
 
   final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
     final whiteLabel = getIt<WhiteLabelService>();
+    final platformBranding = getIt<PlatformBrandingService>();
 
     return ListenableBuilder(
-      listenable: whiteLabel,
+      listenable: Listenable.merge([whiteLabel, platformBranding]),
       builder: (context, _) {
         return MaterialApp.router(
-          title: 'Fox Link App',
+          title: 'Bellory',
           debugShowCheckedModeBanner: false,
           theme: whiteLabel.theme,
           darkTheme: AppTheme.darkTheme,

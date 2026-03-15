@@ -1,6 +1,6 @@
-import 'package:fox_link_app/core/config/plan_config.dart';
-import 'package:fox_link_app/modules/subscription/infra/datasources/plan_limits_remote_datasource.dart';
-import 'package:fox_link_app/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
+﻿import 'package:bellory/core/config/plan_config.dart';
+import 'package:bellory/modules/subscription/infra/datasources/plan_limits_remote_datasource.dart';
+import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 enum PlanLimitType { professionals, services, addonServices }
 
@@ -56,3 +56,4 @@ class CheckPlanLimitUseCase {
     }
   }
 }
+

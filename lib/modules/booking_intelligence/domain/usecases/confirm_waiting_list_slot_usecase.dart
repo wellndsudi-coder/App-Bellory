@@ -1,8 +1,8 @@
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/repositories/scheduling_repository.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
-import 'package:fox_link_app/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
+﻿import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
+import 'package:bellory/modules/booking_intelligence/domain/entities/waiting_list_entry.dart';
+import 'package:bellory/modules/booking_intelligence/domain/repositories/waiting_list_repository.dart';
 import 'package:uuid/uuid.dart';
 
 /// Creates an appointment from a waiting list entry with an offered slot,
@@ -58,3 +58,4 @@ class ConfirmWaitingListSlotUseCase {
     await waitingListRepo.updateStatus(entry.id, WaitingListStatus.cancelled);
   }
 }
+

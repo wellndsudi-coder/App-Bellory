@@ -13,6 +13,8 @@ abstract class MasterRepository {
   Future<void> updateTenantStatus({required String tenantId, required String status});
   Future<void> blockTenant({required String tenantId});
   Future<void> extendTrial({required String tenantId, required int days});
+  /// Define a data em que a assinatura do tenant expira (cliente terá que pedir para liberar mais tempo).
+  Future<void> setTenantExpiration({required String tenantId, required DateTime expirationDate});
   Future<List<PlanEntity>> getPlans();
   Future<void> updatePlan(PlanEntity plan);
   Future<MasterMetrics> getMetrics();

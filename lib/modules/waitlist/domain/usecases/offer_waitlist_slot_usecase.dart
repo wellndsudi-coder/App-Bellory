@@ -1,10 +1,10 @@
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/modules/scheduling/domain/entities/appointment.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
-import 'package:fox_link_app/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
-import 'package:fox_link_app/modules/services/domain/repositories/service_repository.dart';
-import 'package:fox_link_app/modules/waitlist/domain/entities/waitlist_entry.dart';
-import 'package:fox_link_app/modules/waitlist/domain/repositories/waitlist_repository.dart';
+﻿import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
+import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
+import 'package:bellory/modules/waitlist/domain/entities/waitlist_entry.dart';
+import 'package:bellory/modules/waitlist/domain/repositories/waitlist_repository.dart';
 import 'package:uuid/uuid.dart';
 
 class OfferWaitlistSlotUseCase {
@@ -88,3 +88,4 @@ class OfferWaitlistSlotUseCase {
     await waitlistRepo.updateStatus(entry.id, WaitlistStatus.scheduled);
   }
 }
+

@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'theme_presets.dart';
 
-/// Design tokens conforme foxlink-design-studio.
+/// Design tokens conforme Bellory.
 class AppTheme {
   static const Color primaryColor = Color(0xFFFF6A00);
   static const Color primaryDark = Color(0xFFE55A00);

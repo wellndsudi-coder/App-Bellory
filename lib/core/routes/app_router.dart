@@ -7,6 +7,7 @@ import '../../core/session/tenant_session.dart';
 import '../../features/session/presentation/session_check_screen.dart';
 import '../../features/login/presentation/pages/login_page.dart';
 import '../../modules/auth/presentation/pages/register_page.dart';
+import '../../modules/auth/presentation/pages/verify_email_page.dart';
 import '../../core/widgets/admin_shell.dart';
 import '../../core/widgets/professional_shell.dart';
 import '../../core/widgets/client_shell.dart';
@@ -31,8 +32,8 @@ GoRouter createAppRouter() => GoRouter(
       return null;
     }
 
-    // Permite onboarding sem auth (usuário acabou de criar conta)
-    if (loc == '/onboarding') return null;
+    // Permite onboarding e verify-email sem redirect (usuário acabou de criar conta)
+    if (loc == '/onboarding' || loc == '/verify-email') return null;
 
     if (authState.isUnauthenticated) return '/';
 
@@ -64,6 +65,13 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: '/register',
       builder: (context, state) => const RegisterPage(),
+    ),
+    GoRoute(
+      path: '/verify-email',
+      builder: (context, state) {
+        final payload = state.extra as VerifyEmailPayload?;
+        return VerifyEmailPage(payload: payload);
+      },
     ),
     GoRoute(
       path: '/admin',

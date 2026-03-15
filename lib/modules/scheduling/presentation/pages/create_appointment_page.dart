@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:fox_link_app/core/auth/session_manager.dart';
-import 'package:fox_link_app/core/session/tenant_session.dart';
-import 'package:fox_link_app/core/utils/date_formatter.dart';
-import 'package:fox_link_app/core/theme/app_colors.dart';
-import 'package:fox_link_app/core/layout/layout_breakpoints.dart';
-import 'package:fox_link_app/core/theme/app_theme.dart';
+import 'package:bellory/core/auth/session_manager.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/utils/date_formatter.dart';
+import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/layout/layout_breakpoints.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 import '../../../professionals/domain/usecases/get_professionals_by_service_usecase.dart';
 import '../../../services/domain/usecases/get_services.dart';
@@ -26,7 +26,7 @@ import '../widgets/professional_selector.dart';
 import '../widgets/time_grid.dart';
 import '../widgets/schedule_summary.dart';
 import '../widgets/schedule_loading_skeleton.dart';
-import 'package:fox_link_app/shared/widgets/app_button.dart';
+import 'package:bellory/shared/widgets/app_button.dart';
 
 class CreateAppointmentPage extends StatefulWidget {
   final DateTime? initialDate;
@@ -1120,3 +1120,4 @@ class _EmptyStateCard extends StatelessWidget {
     );
   }
 }
+
