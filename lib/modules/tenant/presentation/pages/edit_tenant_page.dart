@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:bellory/core/theme/app_colors.dart';
@@ -48,7 +48,13 @@ class _EditTenantPageState extends State<EditTenantPage> {
         _addressController.text = config.address ?? '';
         _cityController.text = config.city ?? '';
       });
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar dados: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   @override

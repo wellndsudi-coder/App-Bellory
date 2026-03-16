@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -274,7 +274,7 @@ class _AdminServicesViewState extends State<_AdminServicesView> {
                             addons: addons,
                             onTap: () => _openDetail(context, service: service),
                             onToggle: () => controller.toggle(service),
-                            onDelete: () => controller.delete(service),
+                            onDelete: () => _confirmAndDeleteService(context, controller, service),
                           );
                         },
                       );
@@ -296,6 +296,48 @@ class _AdminServicesViewState extends State<_AdminServicesView> {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmAndDeleteService(
+    BuildContext context,
+    ServiceController controller,
+    Service service,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Excluir serviço?'),
+        content: Text(
+          'Tem certeza que deseja excluir "${service.name.value}"? Esta ação não pode ser desfeita.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: AppColors.mutedForeground(ctx))),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Excluir', style: TextStyle(color: AppColors.error(ctx))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await controller.delete(service);
+      if (!context.mounted) return;
+      if (controller.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(controller.error!),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Serviço excluído.')),
+        );
+      }
+    }
   }
 
   void _openDetail(BuildContext context, {required Service service}) {
@@ -1078,51 +1120,64 @@ class _ServiceFormDialogState
           onPressed: () async {
             if (!_formKey.currentState!.validate()) return;
 
-            if (widget.service == null) {
-              await controller.create(
-                name: _name.text.trim(),
-                price: double.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
-                duration: int.tryParse(_duration.text) ?? 30,
-                allowChangePrice: allowPriceChange,
-                allowChangeDuration: allowDurationChange,
-                parentId: _parentId,
-                category: _category.text.trim().isEmpty ? null : _category.text.trim(),
-                categoryId: _categoryId,
-                description: _description.text.trim().isEmpty ? null : _description.text.trim(),
-                color: _color,
-              );
-            } else {
-              await controller.update(
-                widget.service!.copyWith(
-                  name: ServiceName(_name.text.trim()),
-                  basePrice: Money(
-                    double.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
-                  ),
-                  baseDuration: ServiceDuration(
-                    int.tryParse(_duration.text) ?? 30,
-                  ),
-                  allowProfessionalChangePrice: allowPriceChange,
-                  allowProfessionalChangeDuration: allowDurationChange,
+            try {
+              if (widget.service == null) {
+                await controller.create(
+                  name: _name.text.trim(),
+                  price: double.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
+                  duration: int.tryParse(_duration.text) ?? 30,
+                  allowChangePrice: allowPriceChange,
+                  allowChangeDuration: allowDurationChange,
                   parentId: _parentId,
                   category: _category.text.trim().isEmpty ? null : _category.text.trim(),
                   categoryId: _categoryId,
                   description: _description.text.trim().isEmpty ? null : _description.text.trim(),
                   color: _color,
-                ),
-              );
-            }
-
-            if (context.mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    widget.service == null
-                        ? 'Serviço criado com sucesso'
-                        : 'Serviço atualizado',
+                );
+              } else {
+                await controller.update(
+                  widget.service!.copyWith(
+                    name: ServiceName(_name.text.trim()),
+                    basePrice: Money(
+                      double.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
+                    ),
+                    baseDuration: ServiceDuration(
+                      int.tryParse(_duration.text) ?? 30,
+                    ),
+                    allowProfessionalChangePrice: allowPriceChange,
+                    allowProfessionalChangeDuration: allowDurationChange,
+                    parentId: _parentId,
+                    category: _category.text.trim().isEmpty ? null : _category.text.trim(),
+                    categoryId: _categoryId,
+                    description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+                    color: _color,
                   ),
-                ),
-              );
+                );
+              }
+
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      widget.service == null
+                          ? 'Serviço criado com sucesso'
+                          : 'Serviço atualizado',
+                    ),
+                  ),
+                );
+              }
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      controller.error ?? 'Erro ao salvar. Verifique sua conexão e as permissões do Firestore.',
+                    ),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
             }
           },
           style: ElevatedButton.styleFrom(
@@ -1229,10 +1284,21 @@ class _CreateAddonDialogState extends State<CreateAddonDialog> {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Duração inválida (mín. 1 min)')));
               return;
             }
-            await controller.createAddon(name: name, price: price, duration: duration);
-            if (context.mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Adicional criado. Vincule a qualquer serviço.')));
+            try {
+              await controller.createAddon(name: name, price: price, duration: duration);
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Adicional criado. Vincule a qualquer serviço.')));
+              }
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(controller.error ?? 'Erro ao criar adicional.'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
             }
           },
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary(context)),
@@ -1335,13 +1401,24 @@ class _CreateExtraDialogState extends State<_CreateExtraDialog> {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Duração inválida (mín. 1 min)')));
               return;
             }
-            await widget.controller.createAddon(
-              name: name,
-              price: price,
-              duration: duration,
-              linkToBaseServiceIds: [widget.baseServiceId],
-            );
-            if (context.mounted) Navigator.pop(context, true);
+            try {
+              await widget.controller.createAddon(
+                name: name,
+                price: price,
+                duration: duration,
+                linkToBaseServiceIds: [widget.baseServiceId],
+              );
+              if (context.mounted) Navigator.pop(context, true);
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(widget.controller.error ?? 'Erro ao criar extra.'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+            }
           },
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary(context)),
           child: Text('Criar', style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),

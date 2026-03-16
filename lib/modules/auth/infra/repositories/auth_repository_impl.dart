@@ -64,4 +64,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<bool> isEmailVerified() async {
     return remote.isEmailVerified();
   }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    await remote.sendPasswordResetEmail(email);
+  }
+
+  @override
+  Future<void> deleteCurrentUser() async {
+    await remote.deleteCurrentUser();
+  }
 }

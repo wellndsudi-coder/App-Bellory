@@ -32,6 +32,9 @@ GoRouter createAppRouter() => GoRouter(
       return null;
     }
 
+    // Onboarding sem extra (ex.: deep link) → login
+    if (loc == '/onboarding' && state.extra == null) return '/';
+
     // Permite onboarding e verify-email sem redirect (usuário acabou de criar conta)
     if (loc == '/onboarding' || loc == '/verify-email') return null;
 
@@ -117,7 +120,20 @@ GoRouter createAppRouter() => GoRouter(
       path: '/onboarding',
       builder: (context, state) {
         final data = state.extra as OnboardingData?;
-        if (data == null) return const SizedBox.shrink();
+        if (data == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Onboarding')),
+            body: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Acesso inválido. Use o fluxo de cadastro para continuar.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
         return OnboardingPage(data: data);
       },
     ),

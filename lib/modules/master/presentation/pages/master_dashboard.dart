@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/core/config/plan_config.dart';
 
@@ -40,8 +40,19 @@ class MasterDashboard extends StatelessWidget {
           FutureBuilder(
             future: _getMetrics(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const SizedBox();
+              if (snapshot.hasError) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(
+                    child: Text('Erro ao carregar métricas.'),
+                  ),
+                );
+              }
+              if (snapshot.connectionState == ConnectionState.waiting || !snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
               }
 
               final data = snapshot.data!;
@@ -65,7 +76,15 @@ class MasterDashboard extends StatelessWidget {
                   .collection('tenants')
                   .snapshots(),
               builder: (context, snapshot) {
-                if (!snapshot.hasData) {
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('Erro ao carregar salões.'),
+                    ),
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting || !snapshot.hasData) {
                   return const Center(
                     child: CircularProgressIndicator(),
                   );

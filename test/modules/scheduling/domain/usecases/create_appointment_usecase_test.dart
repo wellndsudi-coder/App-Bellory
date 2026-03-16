@@ -1,14 +1,19 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
+import 'package:bellory/modules/scheduling/domain/repositories/manual_block_repository.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 
 class MockSchedulingRepository extends Mock
     implements SchedulingRepository {}
 
+class MockManualBlockRepository extends Mock
+    implements ManualBlockRepository {}
+
 void main() {
   late MockSchedulingRepository repository;
+  late MockManualBlockRepository manualBlockRepository;
   late CreateAppointmentUseCase useCase;
 
   setUpAll(() {
@@ -29,7 +34,8 @@ void main() {
 
   setUp(() {
     repository = MockSchedulingRepository();
-    useCase = CreateAppointmentUseCase(repository);
+    manualBlockRepository = MockManualBlockRepository();
+    useCase = CreateAppointmentUseCase(repository, manualBlockRepository: manualBlockRepository);
   });
 
   test('Should create when no conflict', () async {
@@ -48,9 +54,15 @@ void main() {
       createdAt: DateTime.now(),
     );
 
-    when(() => repository.getApprovedByProfessionalAndDate(
+    when(() => repository.getByProfessionalAndDate(
       professionalId: any(named: 'professionalId'),
       date: any(named: 'date'),
+    )).thenAnswer((_) async => []);
+
+    when(() => manualBlockRepository.getByProfessionalAndPeriod(
+      professionalId: any(named: 'professionalId'),
+      start: any(named: 'start'),
+      end: any(named: 'end'),
     )).thenAnswer((_) async => []);
 
     when(() => repository.create(any()))

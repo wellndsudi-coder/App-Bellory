@@ -3,17 +3,17 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'theme_presets.dart';
 
-/// Design tokens conforme Bellory.
+/// Design tokens conforme Bellory (paleta rose/lavanda, não laranja).
 class AppTheme {
-  static const Color primaryColor = Color(0xFFFF6A00);
-  static const Color primaryDark = Color(0xFFE55A00);
+  static const Color primaryColor = Color(0xFFB76E79);
+  static const Color primaryDark = Color(0xFF9A5A64);
   static const Color backgroundColor = Color(0xFFF3F4F6);
   static const Color cardColor = Colors.white;
   static const Color foregroundColor = Color(0xFF1F2937);
   static const Color secondaryColor = Color(0xFFF1F5F9);
   static const Color mutedForeground = Color(0xFF64748B);
-  static const Color accentColor = Color(0xFFFFF7ED);
-  static const Color accentForeground = Color(0xFFE55A00);
+  static const Color accentColor = Color(0xFFF5F2F8);
+  static const Color accentForeground = Color(0xFF9A5A64);
   static const Color borderColor = Color(0xFFE5E7EB);
 
   static const Color successColor = Color(0xFF16A34A);

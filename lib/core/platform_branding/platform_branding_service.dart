@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/modules/tenant/domain/entities/white_label_config.dart';
 
@@ -7,8 +7,12 @@ class PlatformBrandingService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static const _docPath = 'config';
 
+  /// Cor padrão da tela de login (rose/bellory), não laranja.
+  static const String _defaultPrimaryHex = 'B76E79';
+  static const Color _defaultPrimaryColor = Color(0xFFB76E79);
+
   String _platformName = 'Bellory';
-  String _primaryColorHex = 'FF6A00';
+  String _primaryColorHex = _defaultPrimaryHex;
   String _logoUrl = '';
   bool _loaded = false;
 
@@ -18,7 +22,7 @@ class PlatformBrandingService extends ChangeNotifier {
   bool get loaded => _loaded;
 
   Color get primaryColor =>
-      WhiteLabelConfig.parseColor(_primaryColorHex) ?? const Color(0xFFFF6A00);
+      WhiteLabelConfig.parseColor(_primaryColorHex) ?? _defaultPrimaryColor;
 
   /// Carrega configurações do Firestore (platform_config/config).
   Future<void> load() async {
@@ -31,7 +35,7 @@ class PlatformBrandingService extends ChangeNotifier {
       if (d != null) {
         _platformName = d['platformName'] as String? ?? 'Bellory';
         _primaryColorHex =
-            (d['primaryColorHex'] as String?)?.replaceFirst('#', '') ?? 'FF6A00';
+            (d['primaryColorHex'] as String?)?.replaceFirst('#', '') ?? _defaultPrimaryHex;
         _logoUrl = d['logoUrl'] as String? ?? '';
       }
     } catch (_) {

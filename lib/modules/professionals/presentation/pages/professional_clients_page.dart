@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:bellory/core/session/tenant_session.dart';
@@ -314,12 +314,15 @@ class _ClientDetailSheetState extends State<_ClientDetailSheet> {
           _loading = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _userData = {};
           _loading = false;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar cliente: ${e.toString()}')),
+        );
       }
     }
   }

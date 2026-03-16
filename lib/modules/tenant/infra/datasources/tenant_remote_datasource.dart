@@ -1,7 +1,8 @@
-﻿import 'dart:math';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:bellory/core/config/plan_config.dart';
 
@@ -60,20 +61,33 @@ class TenantRemoteDataSource {
 
   /// Upload logo usando bytes (compatível com Web e APK).
   /// Evita dart:io File, que não existe na web.
+  /// Em caso de 404: ative o Storage no Firebase Console (Storage > Começar).
   Future<String> uploadLogo({
     required String tenantId,
     required Uint8List bytes,
   }) async {
-    final ref = FirebaseStorage.instance
-        .ref()
-        .child('tenants/$tenantId/logo.jpg');
+    try {
+      final ref = FirebaseStorage.instance
+          .ref()
+          .child('tenants/$tenantId/logo.jpg');
 
-    await ref.putData(
-      bytes,
-      SettableMetadata(contentType: 'image/jpeg'),
-    );
+      await ref.putData(
+        bytes,
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
 
-    return await ref.getDownloadURL();
+      return await ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found' ||
+          e.code == 'storage/object-not-found' ||
+          e.message?.contains('404') == true) {
+        throw Exception(
+          'Falha no upload do logo. Ative o Firebase Storage no Console '
+          '(Storage > Começar) e verifique as regras do bucket.',
+        );
+      }
+      throw Exception('Upload do logo falhou: ${e.message ?? e.code}');
+    }
   }
 
   /// Busca tenant (usa servidor para garantir dados criados na web apareçam no APK)

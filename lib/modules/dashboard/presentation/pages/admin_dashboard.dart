@@ -1,4 +1,4 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +20,7 @@ import 'package:bellory/shared/widgets/appointment_card.dart';
 import 'package:bellory/shared/widgets/dashboard_card.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/core/theme/app_colors.dart';
+import 'package:bellory/core/theme/app_theme.dart';
 
 enum WeeklyChartMode { revenue, appointments }
 
@@ -198,41 +199,72 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }) {
     final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Desempenho semanal',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<WeeklyChartMode>(
-          segments: const [
-            ButtonSegment(
-              value: WeeklyChartMode.revenue,
-              label: Text('Faturamento'),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Desempenho semanal',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary(context),
             ),
-            ButtonSegment(
-              value: WeeklyChartMode.appointments,
-              label: Text('Agendamentos'),
-            ),
-          ],
-          selected: {_chartMode},
-          onSelectionChanged: (s) => setState(() => _chartMode = s.first),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 180,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: _chartMode == WeeklyChartMode.revenue
-                ? _buildRevenueChart(weeklyRevenue)
-                : _buildAppointmentsChart(weeklyAppointments),
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          SegmentedButton<WeeklyChartMode>(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return AppColors.primary(context);
+                }
+                return AppColors.card(context);
+              }),
+              foregroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return Theme.of(context).colorScheme.onPrimary;
+                }
+                return AppColors.textPrimary(context);
+              }),
+              side: WidgetStateProperty.all(
+                BorderSide(color: AppColors.border(context)),
+              ),
+              shape: WidgetStateProperty.all(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.borderRadiusSm),
+                ),
+              ),
+            ),
+            segments: const [
+              ButtonSegment(
+                value: WeeklyChartMode.revenue,
+                label: Text('Faturamento'),
+              ),
+              ButtonSegment(
+                value: WeeklyChartMode.appointments,
+                label: Text('Agendamentos'),
+              ),
+            ],
+            selected: {_chartMode},
+            onSelectionChanged: (s) => setState(() => _chartMode = s.first),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 180,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: _chartMode == WeeklyChartMode.revenue
+                  ? _buildRevenueChart(weeklyRevenue)
+                  : _buildAppointmentsChart(weeklyAppointments),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

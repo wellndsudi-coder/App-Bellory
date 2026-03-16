@@ -36,6 +36,16 @@ class AuthRemoteDataSource {
     return _firebaseAuth.currentUser?.emailVerified ?? false;
   }
 
+  /// Envia e-mail para redefinir a senha.
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  /// Exclui a conta do usuário atual (requer login recente).
+  Future<void> deleteCurrentUser() async {
+    await _firebaseAuth.currentUser?.delete();
+  }
+
   User? get currentUser => _firebaseAuth.currentUser;
 
   Future<void> signOut() async {

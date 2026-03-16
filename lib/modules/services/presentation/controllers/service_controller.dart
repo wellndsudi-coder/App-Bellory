@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:bellory/injection/injection.dart';
@@ -55,10 +56,26 @@ class ServiceController extends ChangeNotifier {
       error = null;
       notifyListeners();
 
-      services = await _getServices(_session.tenantId!);
+      final user = FirebaseAuth.instance.currentUser;
+      final tenantId = _session.tenantId;
+      if (user == null) {
+        error = 'Sessão expirada. Faça login novamente.';
+        return;
+      }
+      if (tenantId == null || tenantId.isEmpty) {
+        error = 'Salão não selecionado. Faça login novamente.';
+        return;
+      }
+
+      services = await _getServices(tenantId);
       await loadCategories();
     } catch (e) {
-      error = e.toString();
+      final msg = e.toString();
+      if (msg.contains('permission-denied')) {
+        error = 'Sem permissão no Firestore. Verifique as regras do projeto e faça login novamente.';
+      } else {
+        error = msg;
+      }
     } finally {
       isLoading = false;
       notifyListeners();
@@ -131,6 +148,7 @@ class ServiceController extends ChangeNotifier {
 
     } catch (e) {
       error = e.toString();
+      rethrow;
     } finally {
       isLoading = false;
       notifyListeners();
@@ -150,6 +168,7 @@ class ServiceController extends ChangeNotifier {
 
     } catch (e) {
       error = e.toString();
+      rethrow;
     } finally {
       isLoading = false;
       notifyListeners();

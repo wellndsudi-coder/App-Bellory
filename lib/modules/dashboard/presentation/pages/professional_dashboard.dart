@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:bellory/core/session/tenant_session.dart';
@@ -141,7 +141,13 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
           );
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   Future<void> _loadPending() async {
@@ -190,7 +196,13 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
           _serviceNames = serviceNames;
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar pendentes: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   Future<void> _refresh() async {

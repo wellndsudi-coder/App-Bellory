@@ -3,4 +3,6 @@ abstract class UserRepository {
 
   Future<List<Map<String, dynamic>>> getUsersByIds(
       List<String> ids);
+
+  Future<void> updateUser(String uid, Map<String, dynamic> data);
 }

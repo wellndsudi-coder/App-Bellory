@@ -1,8 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/theme/theme_presets.dart';
-import 'package:bellory/core/platform_branding/platform_branding_service.dart';
-import 'package:bellory/injection/injection.dart';
+import 'package:bellory/core/widgets/auth_welcome_layout.dart';
 import 'package:bellory/modules/tenant/domain/entities/white_label_config.dart';
 import 'package:bellory/modules/tenant/domain/usecases/get_white_label_config_usecase.dart';
 import 'package:bellory/shared/theme/white_label_theme.dart';
@@ -28,7 +27,7 @@ class WhiteLabelService extends ChangeNotifier {
     }
     Color primary = _config.primaryColor ?? AppTheme.primaryColor;
     if (!_tenantLoaded) {
-      primary = getIt<PlatformBrandingService>().primaryColor;
+      primary = AuthWelcomeColors.primary;
     }
     final secondary = _config.secondaryColor ?? primary;
     final accent = _config.accentColor ?? AppTheme.accentColor;

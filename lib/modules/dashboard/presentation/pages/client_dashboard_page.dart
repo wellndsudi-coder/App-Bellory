@@ -1,4 +1,4 @@
-﻿// ALTERAÇÃO FOX LINK DASHBOARD — Refatoração UX estilo SaaS (Booksy, Fresha, Trinks)
+// ALTERAÇÃO FOX LINK DASHBOARD — Refatoração UX estilo SaaS (Booksy, Fresha, Trinks)
 
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -24,6 +24,7 @@ import 'package:bellory/modules/booking_intelligence/presentation/widgets/favori
 import 'package:bellory/modules/booking_intelligence/presentation/widgets/client_history_section.dart';
 import 'package:bellory/shared/widgets/app_header.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
+import 'package:bellory/shared/widgets/app_card.dart';
 
 class ClientDashboardPage extends StatefulWidget {
   final void Function(int pageIndex)? onNavigateToPage;
@@ -99,7 +100,7 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppHeader(
-                    title: 'Olá, ${_getUserName()} 👋',
+                    title: 'Olá, ${_getUserName()}',
                     subtitle: 'Pronto para seu próximo horário?',
                     isGreeting: true,
                   ),
@@ -323,6 +324,27 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
 
 enum DashboardCardType { rescheduleRequested, pendingConfirmation, cancelled, nextAppointment, empty }
 
+/// Envolve o card em rolagem horizontal (arrastar).
+class _CardCarousel extends StatelessWidget {
+  final Widget child;
+
+  const _CardCarousel({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: SizedBox(
+        width: width,
+        child: child,
+      ),
+    );
+  }
+}
+
 class _DashboardAppointmentCard extends StatelessWidget {
   final Stream<List<ClientAppointmentDisplay>> stream;
   final Set<String> acknowledgedIds;
@@ -412,39 +434,47 @@ class _DashboardAppointmentCard extends StatelessWidget {
 
         if (cardType == DashboardCardType.rescheduleRequested && cardDisplay != null) {
           final d = cardDisplay;
-          return _RescheduleRequestedCard(
-            display: d,
-            onAccept: () => onAcceptReschedule(d.appointment),
-            onRefuse: () => onRefuseReschedule(d),
-            onSeeDetails: onSeeDetails,
+          return _CardCarousel(
+            child: _RescheduleRequestedCard(
+              display: d,
+              onAccept: () => onAcceptReschedule(d.appointment),
+              onRefuse: () => onRefuseReschedule(d),
+              onSeeDetails: onSeeDetails,
+            ),
           );
         }
         if (cardType == DashboardCardType.pendingConfirmation && cardDisplay != null) {
           final d = cardDisplay;
-          return _PendingConfirmationCard(
-            display: d,
-            onAccept: () => onAcceptAppointment(d.appointment),
-            onReject: () => onRejectAppointment(d),
-            onSeeDetails: onSeeDetails,
+          return _CardCarousel(
+            child: _PendingConfirmationCard(
+              display: d,
+              onAccept: () => onAcceptAppointment(d.appointment),
+              onReject: () => onRejectAppointment(d),
+              onSeeDetails: onSeeDetails,
+            ),
           );
         }
         if (cardType == DashboardCardType.cancelled && cardDisplay != null) {
           final d = cardDisplay;
-          return _CancelledNoticeCard(
-            display: d,
-            appointmentId: d.appointment.id,
-            onOk: onAcknowledgeCancelled,
+          return _CardCarousel(
+            child: _CancelledNoticeCard(
+              display: d,
+              appointmentId: d.appointment.id,
+              onOk: onAcknowledgeCancelled,
+            ),
           );
         }
         if (cardType == DashboardCardType.nextAppointment && cardDisplay != null) {
           final d = cardDisplay;
-          return _NextAppointmentCard(
-            display: d,
-            onTap: onSeeDetails,
-            onReagendar: onSeeDetails,
-            onCancelar: onCancelAppointment != null
-                ? () => onCancelAppointment!(d)
-                : null,
+          return _CardCarousel(
+            child: _NextAppointmentCard(
+              display: d,
+              onTap: onSeeDetails,
+              onReagendar: onSeeDetails,
+              onCancelar: onCancelAppointment != null
+                  ? () => onCancelAppointment!(d)
+                  : null,
+            ),
           );
         }
         return _EmptyNextAppointmentCard(onTap: onAgendar);
@@ -472,77 +502,68 @@ class _RescheduleRequestedCard extends StatelessWidget {
     final a = display.appointment;
     final warning = AppColors.warning(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: warning.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: warning.withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.schedule_send, color: warning),
-                const SizedBox(width: 8),
-                Text(
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.schedule_send, color: warning, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
                   'Reagendamento solicitado',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: warning,
                   ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            display.serviceName,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Seu horário de ${AppDateFormatter.friendlyDateAndTime(a.scheduledStart)} foi alterado para ${a.proposedStart != null ? AppDateFormatter.friendlyDateAndTime(a.proposedStart!) : "novo horário"}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.mutedForeground(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              FilledButton(
+                onPressed: onAccept,
+                child: const Text('Aceitar'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: onRefuse,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error(context),
+                ),
+                child: const Text('Recusar'),
+              ),
+              if (onSeeDetails != null) ...[
+                const Spacer(),
+                TextButton(
+                  onPressed: onSeeDetails,
+                  child: const Text('Ver detalhes'),
                 ),
               ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              display.serviceName,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Seu horário de ${AppDateFormatter.friendlyDateAndTime(a.scheduledStart)} foi alterado para ${a.proposedStart != null ? AppDateFormatter.friendlyDateAndTime(a.proposedStart!) : "novo horário"}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.mutedForeground(context),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                FilledButton(
-                  onPressed: onAccept,
-                  child: const Text('Aceitar'),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: onRefuse,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error(context),
-                  ),
-                  child: const Text('Recusar'),
-                ),
-                if (onSeeDetails != null) ...[
-                  const Spacer(),
-                  TextButton(
-                    onPressed: onSeeDetails,
-                    child: const Text('Ver detalhes'),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -568,32 +589,22 @@ class _PendingConfirmationCard extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final wasProposedByProfessional = a.initiatedBy == 'professional';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: primary.withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  wasProposedByProfessional ? Icons.person_add : Icons.schedule,
-                  color: primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(
+                wasProposedByProfessional ? Icons.person_add : Icons.schedule,
+                color: primary,
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
                   wasProposedByProfessional
                       ? 'Horário proposto por ${display.professionalName}'
                       : 'Aguardando confirmação do profissional',
@@ -601,51 +612,53 @@ class _PendingConfirmationCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: primary,
                   ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            display.serviceName,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DateFormat("EEEE, d 'de' MMMM • HH:mm", 'pt_BR').format(a.scheduledStart),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.mutedForeground(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (wasProposedByProfessional) ...[
+                FilledButton(
+                  onPressed: onAccept,
+                  child: const Text('Aceitar'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: onReject,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error(context),
+                  ),
+                  child: const Text('Recusar'),
                 ),
               ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              display.serviceName,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              DateFormat("EEEE, d 'de' MMMM • HH:mm", 'pt_BR').format(a.scheduledStart),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.mutedForeground(context),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                if (wasProposedByProfessional) ...[
-                  FilledButton(
-                    onPressed: onAccept,
-                    child: const Text('Aceitar'),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: onReject,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error(context),
-                    ),
-                    child: const Text('Recusar'),
-                  ),
-                ],
-                if (onSeeDetails != null) ...[
-                  const Spacer(),
-                  TextButton(
-                    onPressed: onSeeDetails,
-                    child: const Text('Ver detalhes'),
-                  ),
-                ],
+              if (onSeeDetails != null) ...[
+                const Spacer(),
+                TextButton(
+                  onPressed: onSeeDetails,
+                  child: const Text('Ver detalhes'),
+                ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -666,55 +679,46 @@ class _CancelledNoticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final a = display.appointment;
+    final muted = AppColors.mutedForeground(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.mutedForeground(context).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.event_busy, color: AppColors.mutedForeground(context)),
-                const SizedBox(width: 8),
-                Text(
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.event_busy, color: muted, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
                   'Agendamento cancelado',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.mutedForeground(context),
+                    color: muted,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${display.serviceName} • ${AppDateFormatter.friendlyDateAndTime(a.scheduledStart)}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.mutedForeground(context),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${display.serviceName} • ${AppDateFormatter.friendlyDateAndTime(a.scheduledStart)}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.mutedForeground(context),
             ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: () => onOk(appointmentId),
-                child: const Text('Ok'),
-              ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: () => onOk(appointmentId),
+              child: const Text('Ok'),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -749,95 +753,82 @@ class _NextAppointmentCard extends StatelessWidget {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: primary.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today, color: primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Próximo agendamento',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: primary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        _statusLabel(display.appointment.status),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  DateFormat("EEEE, d 'de' MMMM", 'pt_BR')
-                      .format(display.appointment.scheduledStart),
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.calendar_today, color: primary, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Próximo agendamento',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
+                    color: primary,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  DateFormat('HH:mm', 'pt_BR').format(display.appointment.scheduledStart),
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: AppColors.mutedForeground(context),
-                  ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _statusLabel(display.appointment.status),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: primary,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: onReagendar,
-                      child: const Text('Reagendar'),
-                    ),
-                    TextButton(
-                      onPressed: onCancelar,
-                      child: Text(
-                        'Cancelar',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 16),
+          Text(
+            DateFormat("EEEE, d 'de' MMMM", 'pt_BR')
+                .format(display.appointment.scheduledStart),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DateFormat('HH:mm', 'pt_BR').format(display.appointment.scheduledStart),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: AppColors.mutedForeground(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              TextButton(
+                onPressed: onReagendar,
+                child: const Text('Reagendar'),
+              ),
+              TextButton(
+                onPressed: onCancelar,
+                child: Text(
+                  'Cancelar',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -853,52 +844,34 @@ class _EmptyNextAppointmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.calendar_today,
+            color: theme.colorScheme.primary,
+            size: 48,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.calendar_today,
-                  color: theme.colorScheme.primary,
-                  size: 48,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Próximo agendamento',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Nenhum agendamento em breve',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.mutedForeground(context),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 16),
+          Text(
+            'Próximo agendamento',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            'Nenhum agendamento em breve',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.mutedForeground(context),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
@@ -255,8 +255,13 @@ class _ProfessionalAgendaPageState
           _tenantGridMax = tenantGridMax;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _agendaLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _agendaLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar agenda: ${e.toString()}')),
+        );
+      }
     }
   }
 
@@ -680,7 +685,13 @@ class _ProfessionalAgendaPageState
         month: selectedDate.month,
       );
       if (mounted) setState(() => _monthlyStats = stats);
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao carregar estatísticas: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   void _goToPreviousWeek() {

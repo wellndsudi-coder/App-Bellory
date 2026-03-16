@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
@@ -238,7 +238,13 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
               children: [
                 Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary, size: 28),
                 const SizedBox(width: 12),
-                const Text('Encaixe realizado!'),
+                Expanded(
+                  child: Text(
+                    'Encaixe realizado!',
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             content: Column(
@@ -341,7 +347,13 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
               children: [
                 Icon(Icons.check_circle, color: Theme.of(ctx).colorScheme.primary, size: 28),
                 const SizedBox(width: 12),
-                const Text('Agendamento enviado!'),
+                Expanded(
+                  child: Text(
+                    'Agendamento enviado!',
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(ctx).textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             content: Column(

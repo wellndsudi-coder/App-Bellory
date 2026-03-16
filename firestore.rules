@@ -1,6 +1,8 @@
 rules_version = '2';
 // Regras do Firestore para o Bellory.
-// Após alterar, faça deploy: firebase deploy --only firestore:rules
+// 1) Deploy: firebase use bellory-a9b94 && firebase deploy --only firestore:rules
+// 2) No Console: Firestore > Regras > confirme que está no banco "(default)".
+// 3) Se usar App Check: registre o app Android/iOS ou desative App Check no Firestore.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,8 +20,67 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Coleções por tenant (tenants/{tenantId}/...). Ajuste conforme sua lógica de roles.
-    match /tenants/{tenantId}/{document=**} {
+    // Planos (raiz): usado por subscription/plan_limits e master (ex.: plans/trial).
+    match /plans/{planId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+
+    // Documento do tenant (necessário para algumas operações).
+    // Pós-MVP: restringir por membership, ex. get(/databases/.../users/$(request.auth.uid)).data.tenantId == tenantId
+    match /tenants/{tenantId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Subcoleções por tenant: regras explícitas para as mais usadas.
+    match /tenants/{tenantId}/services/{serviceId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/service_categories/{categoryId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/professionals/{professionalId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/appointments/{appointmentId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/weekly_availability/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/daily_overrides/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/blocked_dates/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/waitlist/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/waiting_list/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/queue/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/plans/{planId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/platform_logs/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/platform_config/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/clients/{clientId} {
+      allow read, write: if request.auth != null;
+    }
+    match /tenants/{tenantId}/favorites/{docId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Qualquer outra subcoleção sob o tenant (fallback).
+    match /tenants/{tenantId}/{path=**} {
       allow read, write: if request.auth != null;
     }
   }

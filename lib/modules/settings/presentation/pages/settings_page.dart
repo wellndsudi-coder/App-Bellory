@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:bellory/core/constants/app_constants.dart';
 import 'package:bellory/modules/tenant/presentation/pages/edit_tenant_page.dart';
 import 'package:bellory/modules/settings/presentation/pages/appearance_page.dart';
 import 'package:bellory/modules/settings/presentation/pages/operating_hours_page.dart';
@@ -97,6 +99,24 @@ class _SettingsPageState extends State<SettingsPage> {
             SettingsSection(
               label: 'Sobre',
               children: [
+              SettingsListItem(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Política de privacidade',
+                subtitle: 'Leia como tratamos seus dados',
+                onTap: () async {
+                  final uri = Uri.parse(AppConstants.privacyPolicyUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } else {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Não foi possível abrir o link')),
+                      );
+                    }
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
               SettingsListItem(
                 icon: Icons.help_outline,
                 title: 'Ajuda',

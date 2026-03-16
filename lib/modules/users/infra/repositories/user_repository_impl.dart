@@ -27,4 +27,9 @@ class UserRepositoryImpl implements UserRepository {
 
     return users;
   }
+
+  @override
+  Future<void> updateUser(String uid, Map<String, dynamic> data) {
+    return remote.updateUser(uid: uid, data: data);
+  }
 }

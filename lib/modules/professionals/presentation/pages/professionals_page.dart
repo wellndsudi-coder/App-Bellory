@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/core/theme/app_colors.dart';
@@ -214,7 +214,25 @@ class _ProfessionalsPageState extends State<ProfessionalsPage> {
           StreamBuilder<QuerySnapshot>(
             stream: _professionalRemote.streamProfessionals(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.error_outline, size: 48, color: AppColors.mutedForeground(context)),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Erro ao carregar profissionais.',
+                          style: TextStyle(color: AppColors.mutedForeground(context)),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              if (snapshot.connectionState == ConnectionState.waiting || !snapshot.hasData) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),

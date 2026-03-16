@@ -1,6 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:bellory/core/constants/app_constants.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/widgets/auth_welcome_layout.dart';
 import 'package:bellory/injection/injection.dart';
@@ -444,6 +446,19 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 24),
+          GestureDetector(
+            onTap: () async {
+              final uri = Uri.parse(AppConstants.privacyPolicyUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: Text(
+              'Política de privacidade',
+              style: TextStyle(fontSize: 12, color: _muted, decoration: TextDecoration.underline),
+            ),
           ),
         ],
       ),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/core/widgets/auth_welcome_layout.dart';
@@ -172,7 +172,26 @@ class _JoinSalonPageState extends State<JoinSalonPage> {
                     .where('status', isEqualTo: 'active')
                     .get(const GetOptions(source: Source.server)),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.error_outline, size: 40, color: AuthWelcomeColors.textMuted),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Não foi possível carregar os salões.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AuthWelcomeColors.textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting || !snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
                   }
 

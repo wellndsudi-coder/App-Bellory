@@ -1,4 +1,4 @@
-﻿import 'package:get_it/get_it.dart';
+import 'package:get_it/get_it.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +18,8 @@ import 'package:bellory/features/login/domain/login_use_case.dart';
 import 'package:bellory/core/database/tenant_firestore.dart';
 import 'package:bellory/core/notification/fcm_token_service.dart';
 import 'package:bellory/core/storage/acknowledged_cancellations_storage.dart';
+import 'package:bellory/core/storage/client_history_hidden_storage.dart';
+import 'package:bellory/core/storage/client_notifications_preference.dart';
 import 'package:bellory/core/subscription/subscription_service.dart';
 import 'package:bellory/core/platform_branding/platform_branding_service.dart';
 
@@ -495,6 +497,12 @@ Future<void> setupInjection() async {
   );
   getIt.registerLazySingleton<AcknowledgedCancellationsStorage>(
     () => AcknowledgedCancellationsStorage(),
+  );
+  getIt.registerLazySingleton<ClientHistoryHiddenStorage>(
+    () => ClientHistoryHiddenStorage(),
+  );
+  getIt.registerLazySingleton<ClientNotificationsPreference>(
+    () => ClientNotificationsPreference(),
   );
 
   getIt.registerLazySingleton<GetClientsByProfessionalUseCase>(

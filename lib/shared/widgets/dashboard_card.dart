@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 
@@ -74,11 +74,14 @@ class DashboardCard extends StatelessWidget {
             Row(
               children: [
                 if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.mutedForeground(context),
-                        ),
+                  Expanded(
+                    child: Text(
+                      subtitle!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.mutedForeground(context),
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 if (subtitle != null && trend != null)
                   Text(
@@ -86,12 +89,15 @@ class DashboardCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 if (trend != null)
-                  Text(
-                    trend!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.success(context),
-                          fontWeight: FontWeight.w500,
-                        ),
+                  Flexible(
+                    child: Text(
+                      trend!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.success(context),
+                            fontWeight: FontWeight.w500,
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
             ),
