@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:bellory/debug_agent_log.dart';
 
 class AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
@@ -7,10 +9,38 @@ class AuthRemoteDataSource {
     required String email,
     required String password,
   }) async {
-    return await _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    // #region agent log
+    if (kIsWeb) {
+      agentDebugLog(
+        location: 'auth_remote_datasource.dart:signIn_before',
+        message: 'Before signInWithEmailAndPassword',
+        data: {},
+        hypothesisId: 'H2',
+      );
+    }
+    // #endregion
+    try {
+      return await _firebaseAuth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+    } catch (e) {
+      // #region agent log
+      if (kIsWeb) {
+        final code = e is FirebaseAuthException ? e.code : null;
+        agentDebugLog(
+          location: 'auth_remote_datasource.dart:signIn_catch',
+          message: 'signInWithEmailAndPassword threw',
+          data: {
+            'exceptionType': e.runtimeType.toString(),
+            'code': code,
+          },
+          hypothesisId: 'H2,H3',
+        );
+      }
+      // #endregion
+      rethrow;
+    }
   }
 
   Future<UserCredential> register({

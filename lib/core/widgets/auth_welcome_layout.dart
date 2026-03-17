@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:bellory/core/platform_branding/platform_branding_service.dart';
 import 'package:bellory/injection/injection.dart';
 
@@ -26,6 +26,10 @@ class AuthWelcomeColors {
     ),
   );
 
+  /// Cor do texto digitado e do hint nos campos (contraste garantido em qualquer dispositivo).
+  static const Color inputTextColor = Color(0xFF1F2937);
+  static const Color hintTextColor = Color(0xFF6B7280);
+
   /// Tema apenas Bellory para telas de auth/onboarding. Ignora o tema global (laranja).
   static ThemeData authTheme(BuildContext context) {
     final base = Theme.of(context);
@@ -42,6 +46,10 @@ class AuthWelcomeColors {
         onSurfaceVariant: textMuted,
       ),
       scaffoldBackgroundColor: background,
+      textTheme: base.textTheme.copyWith(
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(color: inputTextColor),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(color: inputTextColor),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.all(primary),
@@ -59,6 +67,7 @@ class AuthWelcomeColors {
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         focusColor: primary,
+        hintStyle: const TextStyle(color: hintTextColor, fontSize: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: border),

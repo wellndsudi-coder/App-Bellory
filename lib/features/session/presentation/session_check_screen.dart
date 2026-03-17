@@ -1,9 +1,10 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bellory/core/auth/auth_state.dart';
 import 'package:bellory/core/auth/session_manager.dart';
 import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/debug_agent_log.dart';
 import 'package:bellory/injection/injection.dart';
 
 /// Screen shown during app startup while validating session.
@@ -24,6 +25,18 @@ class _SessionCheckScreenState extends State<SessionCheckScreen> {
   }
 
   Future<void> _validateAndRedirect() async {
+    // #region agent log
+    if (kIsWeb) {
+      try {
+        agentDebugLog(
+          location: 'session_check_screen.dart:_validateAndRedirect_start',
+          message: 'Session check started (web)',
+          data: {},
+          hypothesisId: 'H4',
+        );
+      } catch (_) {}
+    }
+    // #endregion
     try {
       final sessionManager = getIt<SessionManager>();
 
@@ -56,7 +69,19 @@ class _SessionCheckScreenState extends State<SessionCheckScreen> {
         getIt<AuthState>().setUnauthenticated();
         context.go('/');
       }
-    } catch (_) {
+    } catch (e) {
+      // #region agent log
+      if (kIsWeb) {
+        try {
+          agentDebugLog(
+            location: 'session_check_screen.dart:_validateAndRedirect_catch',
+            message: 'Session check threw',
+            data: {'exceptionType': e.runtimeType.toString()},
+            hypothesisId: 'H4',
+          );
+        } catch (_) {}
+      }
+      // #endregion
       if (mounted) {
         getIt<AuthState>().setUnauthenticated();
         context.go('/');

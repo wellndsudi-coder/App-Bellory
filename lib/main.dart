@@ -11,13 +11,13 @@ import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/platform_branding/platform_branding_service.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
 import 'package:bellory/core/routes/app_router.dart';
+import 'package:bellory/core/constants/app_check_constants.dart';
+import 'package:bellory/core/utils/app_check_web_stub.dart'
+    if (dart.library.html) 'package:bellory/core/utils/app_check_web_web.dart'
+    as app_check_web;
 import 'package:bellory/injection/injection.dart';
+import 'package:bellory/debug_agent_log.dart';
 import 'firebase_options.dart';
-
-/// Chave do site reCAPTCHA v3 para App Check (Web).
-/// Obtenha em: Firebase Console > App Check > registrar app Web > reCAPTCHA v3.
-/// Ou em https://www.google.com/recaptcha/admin/create (tipo reCAPTCHA v3).
-const String _kRecaptchaSiteKey = '';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -61,14 +61,54 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // App Check (registro definitivo): Android = Play Integrity, iOS = App Attest, Web = reCAPTCHA v3
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: kDebugMode
-        ? AndroidProvider.debug
-        : AndroidProvider.playIntegrity,
-    appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
-    webProvider: ReCaptchaV3Provider(_kRecaptchaSiteKey),
-  );
+  // App Check: Android = Play Integrity, iOS = App Attest, Web = reCAPTCHA v3.
+  // Web: desativado até App Check estar estável (evita network AuthError no login).
+  try {
+    final recaptchaKey = AppCheckConstants.recaptchaV3SiteKey;
+    String host = '';
+    if (kIsWeb) {
+      try {
+        host = app_check_web.currentWebHost;
+      } catch (_) {
+        host = '';
+      }
+    }
+    final isLocalhost =
+        host == 'localhost' || host.startsWith('127.0.0.1') || host.isEmpty;
+    const bool enableAppCheckOnWeb = false; // true quando reCAPTCHA/Console estiver ok
+    final webProvider = (recaptchaKey.isEmpty ||
+            (kIsWeb && isLocalhost) ||
+            (kIsWeb && !enableAppCheckOnWeb))
+        ? null
+        : ReCaptchaV3Provider(recaptchaKey);
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: kDebugMode
+          ? AndroidProvider.debug
+          : AndroidProvider.playIntegrity,
+      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
+      webProvider: webProvider,
+    );
+    // #region agent log
+    if (kIsWeb) {
+      try {
+        agentDebugLog(
+          location: 'main.dart:after_app_check',
+          message: 'App Check (web)',
+          data: {
+            'recaptchaKeyEmpty': recaptchaKey.isEmpty,
+            'host': host,
+            'isLocalhost': isLocalhost,
+            'webProviderActive': webProvider != null,
+          },
+          hypothesisId: 'H1',
+        );
+      } catch (_) {}
+    }
+    // #endregion
+  } catch (e, st) {
+    debugPrint('App Check init failed (app continues): $e');
+    if (kDebugMode) debugPrint('$st');
+  }
 
   // Web: desabilita cache do Firestore (agendas, usuários, etc. sempre vêm do servidor)
   if (kIsWeb) {

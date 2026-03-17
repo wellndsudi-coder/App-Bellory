@@ -64,6 +64,9 @@ class MasterController extends ChangeNotifier {
   List<TenantEntity> _tenants = [];
   List<TenantEntity> get tenants => _tenants;
 
+  String? _tenantsLoadError;
+  String? get tenantsLoadError => _tenantsLoadError;
+
   List<PlanEntity> _plans = [];
   List<PlanEntity> get plans => _plans;
 
@@ -87,9 +90,12 @@ class MasterController extends ChangeNotifier {
 
   Future<void> loadTenants() async {
     _loading = true;
+    _tenantsLoadError = null;
     notifyListeners();
     try {
       _tenants = await getTenants();
+    } catch (e) {
+      _tenantsLoadError = e.toString();
     } finally {
       _loading = false;
       notifyListeners();

@@ -473,8 +473,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildMetricsGrid(AdminMetrics metrics) {
-    final crossAxisCount =
-        MediaQuery.of(context).size.width > 600 ? 4 : 2;
+    // Sempre 2 colunas e 2 linhas (igual ao celular), inclusive no tablet
+    const crossAxisCount = 2;
 
     return GridView.count(
       crossAxisCount: crossAxisCount,

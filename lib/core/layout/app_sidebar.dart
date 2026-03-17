@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 
@@ -334,7 +334,7 @@ class _SidebarHeader extends StatelessWidget {
         color: AppColors.accent(context),
         borderRadius: BorderRadius.circular(AppTheme.borderRadius),
       ),
-      child: Icon(Icons.pets, color: AppColors.primary(context), size: 22),
+      child: Icon(Icons.spa, color: AppColors.primary(context), size: 22),
     );
   }
 }

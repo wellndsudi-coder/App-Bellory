@@ -1,5 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:bellory/debug_agent_log.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/widgets/auth_welcome_layout.dart';
@@ -46,9 +49,28 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     setState(() => _isLoading = true);
-
+    // #region agent log
+    if (kIsWeb) {
+      agentDebugLog(
+        location: 'login_page.dart:_submit_start',
+        message: 'Login submit started (web)',
+        data: {},
+        hypothesisId: 'H2,H3',
+      );
+    }
+    // #endregion
     try {
       final email = _emailController.text.trim();
+      // #region agent log
+      if (kIsWeb) {
+        agentDebugLog(
+          location: 'login_page.dart:before_signIn',
+          message: 'About to call authRepository.signIn',
+          data: {},
+          hypothesisId: 'H2',
+        );
+      }
+      // #endregion
       final user = await _authRepository.signIn(
         email,
         _passwordController.text.trim(),
@@ -204,9 +226,29 @@ class _LoginPageState extends State<LoginPage> {
 
       _redirectByRoles(roles);
     } catch (e) {
+      // #region agent log
+      if (kIsWeb) {
+        final code = e is FirebaseAuthException ? e.code : null;
+        agentDebugLog(
+          location: 'login_page.dart:catch',
+          message: 'Login failed',
+          data: {
+            'exceptionType': e.runtimeType.toString(),
+            'code': code,
+            'message': e.toString().length > 200 ? e.toString().substring(0, 200) : e.toString(),
+          },
+          hypothesisId: 'H2,H3',
+        );
+      }
+      // #endregion
       if (mounted) {
+        final msg = e is FirebaseAuthException &&
+                (e.code == 'network-request-failed' ||
+                    (e.message ?? '').toLowerCase().contains('network'))
+            ? 'Verifique sua conexão e tente novamente.'
+            : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(msg)),
         );
       }
     } finally {
@@ -280,9 +322,17 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _emailController,
+                    style: const TextStyle(
+                      color: AuthWelcomeColors.inputTextColor,
+                      fontSize: 16,
+                    ),
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       hintText: 'E-mail',
+                      hintStyle: const TextStyle(
+                        color: AuthWelcomeColors.hintTextColor,
+                        fontSize: 16,
+                      ),
                       filled: true,
                       fillColor: AuthWelcomeColors.cardFill,
                       border: OutlineInputBorder(
@@ -316,9 +366,17 @@ class _LoginPageState extends State<LoginPage> {
                     children: [
                       TextField(
                         controller: _passwordController,
+                        style: const TextStyle(
+                          color: AuthWelcomeColors.inputTextColor,
+                          fontSize: 16,
+                        ),
                         obscureText: !_showPassword,
                         decoration: InputDecoration(
                           hintText: 'Senha',
+                          hintStyle: const TextStyle(
+                            color: AuthWelcomeColors.hintTextColor,
+                            fontSize: 16,
+                          ),
                           filled: true,
                           fillColor: AuthWelcomeColors.cardFill,
                           border: OutlineInputBorder(

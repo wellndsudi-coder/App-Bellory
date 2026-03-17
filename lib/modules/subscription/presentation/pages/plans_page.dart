@@ -8,7 +8,21 @@ import 'package:bellory/injection/injection.dart';
 import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 class PlansPage extends StatefulWidget {
-  const PlansPage({super.key});
+  /// Quando false, não mostra o X no AppBar (evita tela preta ao fechar no menu lateral).
+  final bool showCloseButton;
+
+  /// Se definido (ex.: em diálogo), ao clicar em Alterar plano abre a tela de plano como no menu.
+  final VoidCallback? onAlterarPlano;
+
+  /// Se definido, ao clicar em Renovar executa este callback (ex.: fechar diálogo e abrir tela de plano).
+  final VoidCallback? onRenovar;
+
+  const PlansPage({
+    super.key,
+    this.showCloseButton = false,
+    this.onAlterarPlano,
+    this.onRenovar,
+  });
 
   @override
   State<PlansPage> createState() => _PlansPageState();
@@ -107,23 +121,34 @@ class _PlansPageState extends State<PlansPage> {
     final timeRemaining = _getTimeRemaining();
     final isExpired = _planExpireDate != null && _planExpireDate!.isBefore(DateTime.now());
 
-    return RefreshIndicator(
-      onRefresh: _loadPlan,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Card(
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Seu plano'),
+        leading: widget.showCloseButton
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+                tooltip: 'Fechar',
+              )
+            : null,
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadPlan,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Card(
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -218,12 +243,56 @@ class _PlansPageState extends State<PlansPage> {
                         value: 'R\$ ${price.toStringAsFixed(2).replaceAll('.', ',')}/mês',
                       ),
                     ],
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: widget.onAlterarPlano ?? () {},
+                            icon: const Icon(Icons.swap_horiz, size: 18),
+                            label: const Text('Alterar plano'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: widget.onRenovar ?? _onRenovar,
+                            icon: const Icon(Icons.autorenew, size: 18),
+                            label: const Text('Renovar'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
           ),
         ),
+      ),
+    ),
+    );
+  }
+
+  void _onRenovar() {
+    // Renovar: pode abrir link de contato ou página de assinatura no futuro
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Renovar plano'),
+        content: const Text(
+          'Entre em contato conosco para renovar ou alterar seu plano.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Fechar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Entendi'),
+          ),
+        ],
       ),
     );
   }

@@ -343,25 +343,25 @@ class _ProfessionalAgendaPageState
     }
     final totalMinutes = (maxEnd - minStart).clamp(60, 24 * 60);
     const int slotIntervalMinutes = 30;
-    const double slotHeight = 40;
     final slotCount = (totalMinutes / slotIntervalMinutes).ceil();
-    final baseTotalHeight = slotCount * slotHeight;
-    double scale = 1.0;
+    // Altura mínima do card (25 min = 70px). Se o conteúdo (ex.: anotações) precisar de mais espaço, a escala aumenta e a barra acompanha.
+    const double kMinCardHeight = 70.0;
+    const int kReferenceDurationMinutes = 25;
+    double pixelsPerMinute = kMinCardHeight / kReferenceDurationMinutes;
     for (final block in blocks) {
-      final proportionalHeight = (block.durationMinutes / totalMinutes) * baseTotalHeight;
-      const minHourHeight = slotHeight * 2;
-      final blockHeight = proportionalHeight >= minHourHeight ? proportionalHeight : minHourHeight;
-      final notesLen = block.notes?.length ?? 0;
-      const baseContent = 58.0;
-      final notesContent = notesLen > 0 ? (22.0 + ((notesLen / 16).ceil() * 14.0)) : 0.0;
-      final minContentHeight = baseContent + notesContent;
-      if (minContentHeight > blockHeight) {
-        final s = minContentHeight / blockHeight;
-        if (s > scale) scale = s;
+      final minContentHeight = _minContentHeightForBlock(block);
+      final blockHeightFromScale = block.durationMinutes * pixelsPerMinute;
+      if (minContentHeight > blockHeightFromScale && block.durationMinutes > 0) {
+        final required = minContentHeight / block.durationMinutes;
+        if (required > pixelsPerMinute) pixelsPerMinute = required;
       }
     }
-    final effectiveSlotHeight = slotHeight * scale;
-    final totalHeight = baseTotalHeight * scale;
+    final double totalHeight = totalMinutes * pixelsPerMinute;
+    final double effectiveSlotHeight = slotIntervalMinutes * pixelsPerMinute;
+    // Garantir que coluna de horários e grade tenham exatamente totalHeight (último slot menor se totalMinutes não for múltiplo de 30)
+    final double lastSlotHeight = totalHeight - (slotCount - 1) * effectiveSlotHeight;
+    double slotHeightAt(int index) =>
+        index < slotCount - 1 ? effectiveSlotHeight : lastSlotHeight;
 
     return SizedBox(
       height: totalHeight,
@@ -377,17 +377,14 @@ class _ProfessionalAgendaPageState
                       final hour = minutes ~/ 60;
                       final minute = minutes % 60;
                       return SizedBox(
-                        height: effectiveSlotHeight,
+                        height: slotHeightAt(index),
                         child: Align(
                           alignment: Alignment.topCenter,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}",
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.mutedForeground(context),
-                              ),
+                          child: Text(
+                            "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}",
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppColors.mutedForeground(context),
                             ),
                           ),
                         ),
@@ -522,11 +519,10 @@ class _ProfessionalAgendaPageState
                         if (_dragPreviewStartMinutes != null &&
                             _dragPreviewDurationMinutes != null) ...[
                           Positioned(
-                            top: ((_dragPreviewStartMinutes! - minStart) / totalMinutes) * totalHeight,
+                            top: (_dragPreviewStartMinutes! - minStart) * pixelsPerMinute,
                             left: 8,
                             right: 8,
-                            height: ((_dragPreviewDurationMinutes! / totalMinutes) * totalHeight)
-                                .clamp(40.0, double.infinity),
+                            height: _dragPreviewDurationMinutes! * pixelsPerMinute,
                             child: Container(
                               decoration: BoxDecoration(
                                 color: AppColors.primary(context).withOpacity(0.25),
@@ -579,7 +575,7 @@ class _ProfessionalAgendaPageState
                               final slotStartMinutes = minStart + index * slotIntervalMinutes;
                               final isFullHour = slotStartMinutes % 60 == 0;
                               return Container(
-                                height: effectiveSlotHeight,
+                                height: slotHeightAt(index),
                                 decoration: BoxDecoration(
                                   border: isFullHour
                                       ? Border(
@@ -595,13 +591,13 @@ class _ProfessionalAgendaPageState
                           ),
                         ),
                         ...breaks.map((b) {
-                          final top = ((b.startMinutes - minStart) / totalMinutes) * totalHeight;
-                          final height = ((b.endMinutes - b.startMinutes) / totalMinutes) * totalHeight;
+                          final top = (b.startMinutes - minStart) * pixelsPerMinute;
+                          final height = (b.endMinutes - b.startMinutes) * pixelsPerMinute;
                           return Positioned(
                             top: top,
                             left: 8,
                             right: 8,
-                            height: height.clamp(24.0, double.infinity),
+                            height: height,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
@@ -624,12 +620,8 @@ class _ProfessionalAgendaPageState
                         }),
                         ..._manualBlocksForDay(manualBlocks, selectedDate, minStart, totalMinutes, totalHeight),
                         ...blocks.map((block) {
-                          final top = ((block.startMinutes - minStart) / totalMinutes) * totalHeight;
-                          final proportionalHeight = (block.durationMinutes / totalMinutes) * totalHeight;
-                          final minHourHeight = effectiveSlotHeight * 2;
-                          final blockHeight = proportionalHeight >= minHourHeight
-                              ? proportionalHeight
-                              : minHourHeight;
+                          final top = (block.startMinutes - minStart) * pixelsPerMinute;
+                          final blockHeight = block.durationMinutes * pixelsPerMinute;
                           return Positioned(
                             top: top,
                             left: 4,
@@ -839,6 +831,23 @@ class _ProfessionalAgendaPageState
     }
   }
 
+  /// Estima a altura mínima necessária para o conteúdo do card (status, cliente, serviço, anotações).
+  static double _minContentHeightForBlock(TimeGridBlock block) {
+    const padding = 12.0;
+    const lineHeight = 14.0;
+    const spacing = 4.0;
+    // Status+horário, cliente, serviço
+    double h = padding + (lineHeight * 3) + (spacing * 2);
+    if (block.notes != null && block.notes!.isNotEmpty) {
+      h += spacing + lineHeight; // ícone + primeira linha
+      // ~12 caracteres por linha (conservador) + margem para evitar overflow
+      final lines = (block.notes!.length / 12).ceil().clamp(1, 20);
+      h += lines * lineHeight + 20; // +20px margem de segurança
+    }
+    h += padding;
+    return h;
+  }
+
   Widget _blockChip(TimeGridBlock block) {
     final Color color = _colorForBlockStatus(block.status);
     final textColor = AppColors.textPrimary(context);
@@ -968,7 +977,7 @@ class _ProfessionalAgendaPageState
           top: top,
           left: 8,
           right: 8,
-          height: height.clamp(24.0, double.infinity),
+          height: height,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(

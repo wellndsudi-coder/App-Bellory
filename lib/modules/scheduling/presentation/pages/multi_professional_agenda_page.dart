@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
@@ -641,28 +641,26 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
     }
     final int totalMinutes = (maxEnd - minStart).clamp(60, 24 * 60);
     const int slotIntervalMinutes = 30;
-    const double slotHeight = 40;
     final int slotCount = (totalMinutes / slotIntervalMinutes).ceil();
-    final double baseTotalHeight = slotCount * slotHeight;
-    /// Escala para blocos com muito conteúdo (anotações longas)
-    double scale = 1.0;
+    // Mesma escala da agenda profissional: 25 min = 70px; conteúdo (anotações) aumenta a escala e a barra acompanha
+    const double kMinCardHeight = 70.0;
+    const int kReferenceDurationMinutes = 25;
+    double pixelsPerMinute = kMinCardHeight / kReferenceDurationMinutes;
     for (final id in blocksByProfessional.keys) {
       for (final block in blocksByProfessional[id] ?? []) {
-        final proportionalHeight = (block.durationMinutes / totalMinutes) * baseTotalHeight;
-        const minHourHeight = slotHeight * 2;
-        final blockHeight = proportionalHeight >= minHourHeight ? proportionalHeight : minHourHeight;
-        final notesLen = block.notes?.length ?? 0;
-        const baseContent = 58.0; // status + client + service
-        final notesContent = notesLen > 0 ? (22.0 + (notesLen / 16).ceil() * 14.0) : 0.0;
-        final minContentHeight = baseContent + notesContent;
-        if (minContentHeight > blockHeight) {
-          final s = minContentHeight / blockHeight;
-          if (s > scale) scale = s;
+        final minContentHeight = _minContentHeightForBlock(block);
+        final blockHeightFromScale = block.durationMinutes * pixelsPerMinute;
+        if (minContentHeight > blockHeightFromScale && block.durationMinutes > 0) {
+          final required = minContentHeight / block.durationMinutes;
+          if (required > pixelsPerMinute) pixelsPerMinute = required;
         }
       }
     }
-    final effectiveSlotHeight = slotHeight * scale;
-    final totalHeight = baseTotalHeight * scale;
+    final double totalHeight = totalMinutes * pixelsPerMinute;
+    final double effectiveSlotHeight = slotIntervalMinutes * pixelsPerMinute;
+    final double lastSlotHeight = totalHeight - (slotCount - 1) * effectiveSlotHeight;
+    double slotHeightAt(int index) =>
+        index < slotCount - 1 ? effectiveSlotHeight : lastSlotHeight;
     final showNameHeader = displayPros.length > 1;
     const headerHeight = 48.0;
     /// 1 profissional = tela toda; 2 = divide 50/50; 3 = divide em 3; etc.
@@ -683,7 +681,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                 final hour = minutes ~/ 60;
                 final minute = minutes % 60;
                 return SizedBox(
-                  height: effectiveSlotHeight,
+                  height: slotHeightAt(index),
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: showNameHeader
@@ -694,12 +692,9 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                               style: TextStyle(fontSize: 11, color: AppColors.mutedForeground(context)),
                             ),
                           )
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}',
-                              style: TextStyle(fontSize: 11, color: AppColors.mutedForeground(context)),
-                            ),
+                        : Text(
+                            '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}',
+                            style: TextStyle(fontSize: 11, color: AppColors.mutedForeground(context)),
                           ),
                   ),
                 );
@@ -781,7 +776,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                                 final slotStartMinutes = minStart + index * slotIntervalMinutes;
                                 final isFullHour = slotStartMinutes % 60 == 0;
                                 return Container(
-                                  height: effectiveSlotHeight,
+                                  height: slotHeightAt(index),
                                   decoration: BoxDecoration(
                                     border: isFullHour
                                         ? Border(
@@ -804,16 +799,8 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                             totalHeight,
                           ),
                           ...blocks.map((block) {
-                            final top = ((block.startMinutes - minStart) /
-                                    totalMinutes) *
-                                totalHeight;
-                            final proportionalHeight = (block.durationMinutes /
-                                    totalMinutes) *
-                                totalHeight;
-                            final minHourHeight = effectiveSlotHeight * 2; // 1h padrão
-                            final blockHeight = proportionalHeight >= minHourHeight
-                                ? proportionalHeight
-                                : minHourHeight;
+                            final top = (block.startMinutes - minStart) * pixelsPerMinute;
+                            final blockHeight = block.durationMinutes * pixelsPerMinute;
                             return Positioned(
                               top: top,
                               left: 4,
@@ -879,7 +866,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
           top: top,
           left: 4,
           right: 4,
-          height: height.clamp(20.0, double.infinity),
+          height: height,
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.warning(context).withOpacity(0.3),
@@ -916,6 +903,21 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
       case AppointmentStatus.waitingList:
         return AppColors.mutedForeground(context);
     }
+  }
+
+  /// Estima a altura mínima necessária para o conteúdo do card (status, cliente, serviço, anotações).
+  static double _minContentHeightForBlock(TimeGridBlock block) {
+    const padding = 12.0;
+    const lineHeight = 14.0;
+    const spacing = 4.0;
+    double h = padding + (lineHeight * 3) + (spacing * 2);
+    if (block.notes != null && block.notes!.isNotEmpty) {
+      h += spacing + lineHeight;
+      final lines = (block.notes!.length / 12).ceil().clamp(1, 20);
+      h += lines * lineHeight + 20; // margem de segurança para evitar overflow
+    }
+    h += padding;
+    return h;
   }
 
   Widget _blockChip(TimeGridBlock block) {

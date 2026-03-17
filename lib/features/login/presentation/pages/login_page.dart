@@ -330,9 +330,17 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 8),
           TextField(
             controller: _emailController,
+            style: const TextStyle(
+              color: AuthWelcomeColors.inputTextColor,
+              fontSize: 16,
+            ),
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               hintText: 'E-mail',
+              hintStyle: const TextStyle(
+                color: AuthWelcomeColors.hintTextColor,
+                fontSize: 16,
+              ),
               filled: true,
               fillColor: _fill,
               border: OutlineInputBorder(
@@ -361,9 +369,17 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               TextField(
                 controller: _passwordController,
+                style: const TextStyle(
+                  color: AuthWelcomeColors.inputTextColor,
+                  fontSize: 16,
+                ),
                 obscureText: !_showPassword,
                 decoration: InputDecoration(
                   hintText: 'Senha',
+                  hintStyle: const TextStyle(
+                    color: AuthWelcomeColors.hintTextColor,
+                    fontSize: 16,
+                  ),
                   filled: true,
                   fillColor: _fill,
                   border: OutlineInputBorder(

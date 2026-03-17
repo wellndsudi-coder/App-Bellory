@@ -20,6 +20,7 @@ import 'package:bellory/core/notification/fcm_token_service.dart';
 import 'package:bellory/core/storage/acknowledged_cancellations_storage.dart';
 import 'package:bellory/core/storage/client_history_hidden_storage.dart';
 import 'package:bellory/core/storage/client_notifications_preference.dart';
+import 'package:bellory/core/storage/owner_notifications_preference.dart';
 import 'package:bellory/core/subscription/subscription_service.dart';
 import 'package:bellory/core/platform_branding/platform_branding_service.dart';
 
@@ -503,6 +504,9 @@ Future<void> setupInjection() async {
   );
   getIt.registerLazySingleton<ClientNotificationsPreference>(
     () => ClientNotificationsPreference(),
+  );
+  getIt.registerLazySingleton<OwnerNotificationsPreference>(
+    () => OwnerNotificationsPreference(),
   );
 
   getIt.registerLazySingleton<GetClientsByProfessionalUseCase>(

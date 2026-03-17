@@ -15,11 +15,7 @@ class MasterRepositoryImpl implements MasterRepository {
 
   @override
   Future<List<TenantEntity>> getTenants() async {
-    try {
-      return await dataSource.getTenants();
-    } catch (_) {
-      return [];
-    }
+    return await dataSource.getTenants();
   }
 
   @override

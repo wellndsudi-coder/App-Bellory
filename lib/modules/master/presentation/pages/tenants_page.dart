@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -253,11 +253,44 @@ class _TenantsPageState extends State<TenantsPage> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
-        if (widget.controller.loading && widget.controller.tenants.isEmpty) {
+        if (widget.controller.loading && widget.controller.tenants.isEmpty && widget.controller.tenantsLoadError == null) {
           return const Center(child: CircularProgressIndicator());
         }
 
         final tenants = widget.controller.tenants;
+        final error = widget.controller.tenantsLoadError;
+
+        if (error != null && tenants.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Erro ao carregar salões',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    error,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.mutedForeground(context),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => widget.controller.loadTenants(),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tentar novamente'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
 
         return RefreshIndicator(
           onRefresh: () => widget.controller.loadTenants(),

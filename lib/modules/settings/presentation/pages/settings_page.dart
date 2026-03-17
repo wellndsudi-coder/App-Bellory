@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:bellory/core/constants/app_constants.dart';
 import 'package:bellory/modules/tenant/presentation/pages/edit_tenant_page.dart';
 import 'package:bellory/modules/settings/presentation/pages/appearance_page.dart';
+import 'package:bellory/modules/settings/presentation/pages/notifications_settings_page.dart';
 import 'package:bellory/modules/settings/presentation/pages/operating_hours_page.dart';
 import 'package:bellory/modules/settings/presentation/widgets/settings_list_item.dart';
 import 'package:bellory/modules/settings/presentation/widgets/settings_section.dart';
@@ -74,11 +75,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: Icons.notifications_outlined,
                 title: 'Notificações',
                 subtitle: 'Push, e-mail, SMS',
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Em breve')),
-                  );
-                },
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsSettingsPage(),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               SettingsListItem(

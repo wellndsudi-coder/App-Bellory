@@ -2,7 +2,7 @@ name: bellory
 description: Bellory SaaS
 publish_to: 'none'
 
-version: 1.0.0+3
+version: 1.0.0+6
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -66,6 +66,8 @@ flutter:
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: true
+  adaptive_icon_background: "#E8D5D8"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
   ios: true
   web:
     generate: true

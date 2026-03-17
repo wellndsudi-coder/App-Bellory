@@ -130,6 +130,10 @@ class _RegisterPageState extends State<RegisterPage> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
+      hintStyle: const TextStyle(
+        color: AuthWelcomeColors.hintTextColor,
+        fontSize: 16,
+      ),
       filled: true,
       fillColor: AuthWelcomeColors.cardFill,
       border: OutlineInputBorder(
@@ -144,6 +148,11 @@ class _RegisterPageState extends State<RegisterPage> {
           const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
   }
+
+  static const _inputTextStyle = TextStyle(
+    color: AuthWelcomeColors.inputTextColor,
+    fontSize: 16,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +220,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _nameController,
+                  style: _inputTextStyle,
                   textCapitalization: TextCapitalization.words,
                   decoration: _inputDecoration('Nome completo'),
                 ),
@@ -228,6 +238,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _emailController,
+                  style: _inputTextStyle,
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
                   decoration: _inputDecoration('E-mail'),
@@ -246,6 +257,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _phoneController,
+                  style: _inputTextStyle,
                   keyboardType: TextInputType.phone,
                   inputFormatters: [_BrazilianPhoneInputFormatter()],
                   decoration: _inputDecoration('(00) 00000-0000'),
@@ -267,6 +279,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   children: [
                     TextField(
                       controller: _passwordController,
+                      style: _inputTextStyle,
                       obscureText: !_showPassword,
                       decoration: _inputDecoration('Senha'),
                     ),
@@ -300,6 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   children: [
                     TextField(
                       controller: _confirmPasswordController,
+                      style: _inputTextStyle,
                       obscureText: !_showConfirmPassword,
                       decoration: _inputDecoration('Confirmar senha'),
                     ),

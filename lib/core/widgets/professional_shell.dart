@@ -1,4 +1,4 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bellory/core/auth/session_manager.dart';
@@ -6,6 +6,8 @@ import 'package:bellory/core/layout/app_layout.dart';
 import 'package:bellory/core/layout/app_sidebar.dart';
 import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
+import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/storage/owner_notifications_preference.dart';
 import 'package:bellory/injection/injection.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/professional_dashboard.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/professional_reports_page.dart';
@@ -48,6 +50,16 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     super.initState();
     _session.setActiveMode('professional');
     _ensureSessionAndLoadWhiteLabel();
+    _registerFcmIfEnabled();
+  }
+
+  Future<void> _registerFcmIfEnabled() async {
+    final enabled = await getIt<OwnerNotificationsPreference>().getPushEnabled();
+    if (!enabled) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      getIt<FcmTokenService>().registerToken(uid);
+    }
   }
 
   Future<void> _ensureSessionAndLoadWhiteLabel() async {
