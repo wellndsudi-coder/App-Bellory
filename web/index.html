@@ -32,6 +32,22 @@
   <title>Bellory - Agendamento Inteligente</title>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#FF6A00">
+
+  <!-- Splash unificado (web): usa mesma arte centralizada que Android/iOS e esconde o loader padrão -->
+  <style>
+    .flutter-loader {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      background-color: #FFFFFF;
+      background-image: url('assets/images/splash_screen.png');
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+    }
+  </style>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

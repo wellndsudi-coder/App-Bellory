@@ -96,24 +96,56 @@ class AppSidebar extends StatelessWidget {
           top: BorderSide(color: AppColors.border(context), width: 1),
         ),
       ),
-      child: ListTile(
-        leading: Icon(Icons.logout, size: 20, color: AppColors.mutedForeground(context)),
-        title: Text(
-          'Sair e trocar de conta',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.mutedForeground(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (mode == SidebarMode.owner &&
+              canSwitchToProfessional &&
+              onSwitchToProfessional != null)
+            ListTile(
+              leading: Icon(
+                Icons.person_pin,
+                size: 20,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(
+                'Modo profissional',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              subtitle: Text(
+                'Minha agenda e visão de profissional',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.mutedForeground(context),
+                ),
+              ),
+              onTap: () => _onItemTap(context, onSwitchToProfessional),
+            ),
+          ListTile(
+            leading: Icon(Icons.logout, size: 20, color: AppColors.mutedForeground(context)),
+            title: Text(
+              'Sair e trocar de conta',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.mutedForeground(context),
+              ),
+            ),
+            subtitle: Text(
+              'Desloga e abre a tela de entrar',
+              style: TextStyle(
+                fontSize: 11,
+                color: AppColors.mutedForeground(context),
+              ),
+            ),
+            onTap: () => _onItemTap(context, onSignOut),
           ),
-        ),
-        subtitle: Text(
-          'Desloga e abre a tela de entrar',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.mutedForeground(context),
-          ),
-        ),
-        onTap: () => _onItemTap(context, onSignOut),
+        ],
       ),
     );
   }
@@ -140,13 +172,6 @@ class AppSidebar extends StatelessWidget {
           onTap: () => _onItemTap(context, () => onPageSelected(item.index)),
         ),
       ),
-      if (canSwitchToProfessional)
-        _buildMenuItem(
-          context: context,
-          icon: Icons.person_pin,
-          label: 'Modo Profissional',
-          onTap: () => _onItemTap(context, onSwitchToProfessional),
-        ),
     ];
   }
 

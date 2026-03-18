@@ -12,6 +12,7 @@ import 'package:bellory/core/layout/layout_breakpoints.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 
 import '../../../professionals/domain/usecases/get_professionals_by_service_usecase.dart';
+import '../../../tenant/domain/usecases/get_tenant_config_usecase.dart';
 import '../../../services/domain/usecases/get_services.dart';
 import '../../../services/domain/usecases/get_addons_for_base_service_usecase.dart';
 import '../../../services/domain/entities/service.dart';
@@ -61,6 +62,7 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
   final _getServices = GetIt.I<GetServices>();
   final _getAddons = GetIt.I<GetAddonsForBaseServiceUseCase>();
   final _getProfessionalsByService = GetIt.I<GetProfessionalsByServiceUseCase>();
+  final _getTenantConfig = GetIt.I<GetTenantConfigUseCase>();
   final _tenantSession = GetIt.I<TenantSession>();
   final _sessionManager = GetIt.I<SessionManager>();
 
@@ -207,6 +209,10 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
         return;
       }
 
+      final config = await _getTenantConfig(_tenantSession.tenantId!);
+      final initialStatus = config.appointmentRequiresConfirmation
+          ? AppointmentStatus.pending
+          : AppointmentStatus.approved;
       final appointment = Appointment(
         id: const Uuid().v4(),
         tenantId: _tenantSession.tenantId!,
@@ -219,7 +225,7 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
         scheduledEnd: firstSlot.add(Duration(minutes: totalDuration)),
         finalPrice: totalPrice,
         finalDuration: totalDuration,
-        status: AppointmentStatus.pending,
+        status: initialStatus,
         createdAt: DateTime.now(),
         notes: 'Encaixe',
         initiatedBy: 'client',
@@ -317,6 +323,10 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
     _controller.setSubmitting(true);
 
     try {
+      final config = await _getTenantConfig(_tenantSession.tenantId!);
+      final initialStatus = config.appointmentRequiresConfirmation
+          ? AppointmentStatus.pending
+          : AppointmentStatus.approved;
       final totalDuration = _controller.totalDurationMinutes;
       final totalPrice = _controller.totalPrice;
       final appointment = Appointment(
@@ -331,7 +341,7 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
         scheduledEnd: time.add(Duration(minutes: totalDuration)),
         finalPrice: totalPrice,
         finalDuration: totalDuration,
-        status: AppointmentStatus.pending,
+        status: initialStatus,
         createdAt: DateTime.now(),
         initiatedBy: 'client',
       );
@@ -349,7 +359,9 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Agendamento enviado!',
+                    initialStatus == AppointmentStatus.approved
+                        ? 'Agendamento confirmado!'
+                        : 'Agendamento enviado!',
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(ctx).textTheme.titleMedium,
                   ),

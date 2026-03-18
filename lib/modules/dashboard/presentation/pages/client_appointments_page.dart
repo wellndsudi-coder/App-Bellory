@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:bellory/core/session/tenant_session.dart';
@@ -6,7 +6,7 @@ import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
 import 'package:bellory/modules/dashboard/domain/usecases/get_client_appointments_display_usecase.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/client_appointment_detail_page.dart';
-import 'package:bellory/modules/dashboard/presentation/widgets/appointment_section.dart';
+import 'package:bellory/modules/dashboard/presentation/widgets/client_appointment_card.dart';
 import 'package:bellory/modules/dashboard/presentation/widgets/appointments_loading_skeleton.dart';
 import 'package:bellory/modules/dashboard/presentation/widgets/empty_appointments_state.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
@@ -70,26 +70,33 @@ class _ClientAppointmentsPageState extends State<ClientAppointmentsPage> {
         final all = snapshot.data!;
         final now = DateTime.now();
 
-        final upcoming = all
+        final waiting = all
             .where((d) {
               final a = d.appointment;
               if (a.scheduledStart.isBefore(now)) return false;
-              return a.status.name != 'cancelled' &&
-                  a.status.name != 'rejected' &&
-                  a.status.name != 'completed';
+              return a.status == AppointmentStatus.pending ||
+                  a.status == AppointmentStatus.rescheduleRequested;
             })
             .toList()
           ..sort((a, b) {
-            final aReschedule = a.appointment.status.name == 'rescheduleRequested';
-            final bReschedule = b.appointment.status.name == 'rescheduleRequested';
+            final aReschedule = a.appointment.status == AppointmentStatus.rescheduleRequested;
+            final bReschedule = b.appointment.status == AppointmentStatus.rescheduleRequested;
             if (aReschedule && !bReschedule) return -1;
             if (!aReschedule && bReschedule) return 1;
             return a.appointment.scheduledStart.compareTo(b.appointment.scheduledStart);
           });
 
-        final pastIds = {for (var e in upcoming) e.appointment.id};
-        final past = all
-            .where((d) => !pastIds.contains(d.appointment.id))
+        final confirmed = all
+            .where((d) {
+              final a = d.appointment;
+              return a.status == AppointmentStatus.approved &&
+                  a.scheduledStart.isAfter(now);
+            })
+            .toList()
+          ..sort((a, b) => a.appointment.scheduledStart.compareTo(b.appointment.scheduledStart));
+
+        final completed = all
+            .where((d) => d.appointment.status == AppointmentStatus.completed)
             .toList()
           ..sort((a, b) => b.appointment.scheduledStart.compareTo(a.appointment.scheduledStart));
 
@@ -97,36 +104,45 @@ class _ClientAppointmentsPageState extends State<ClientAppointmentsPage> {
           return EmptyAppointmentsState(onBookTap: widget.onNavigateToBook);
         }
 
-        final reschedulePending = upcoming
-            .where((d) => d.appointment.status.name == 'rescheduleRequested')
-            .toList();
-
         return RefreshIndicator(
           onRefresh: _load,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (reschedulePending.isNotEmpty) ...[
-                  _RescheduleBanner(count: reschedulePending.length),
-                  const SizedBox(height: 16),
-                ],
-                AppointmentSection(
-                  title: 'Próximos agendamentos',
-                  appointments: upcoming,
+                _ClientSection(
+                  title: 'Aguardando confirmação',
+                  icon: Icons.schedule,
+                  color: AppColors.warning(context),
+                  appointments: waiting,
+                  emptyMessage: 'Nenhum agendamento aguardando confirmação',
                   onAppointmentTap: _openDetail,
                   onCancel: _cancel,
-                  onRebook: (d) => () => _rebook(d),
+                  onRebook: _rebook,
                   onAcceptReschedule: _acceptRescheduleHandler,
                   onRefuseReschedule: _refuseRescheduleHandler,
                   enableSwipeToCancel: true,
                 ),
-                if (upcoming.isNotEmpty && past.isNotEmpty) const SizedBox(height: 24),
-                AppointmentSection(
-                  title: 'Agendamentos anteriores',
-                  appointments: past,
+                const SizedBox(height: 24),
+                _ClientSection(
+                  title: 'Agendamentos confirmados',
+                  icon: Icons.check_circle_outline,
+                  color: AppColors.success(context),
+                  appointments: confirmed,
+                  emptyMessage: 'Nenhum agendamento confirmado',
+                  onAppointmentTap: _openDetail,
+                  onCancel: _cancel,
+                  onRebook: _rebook,
+                ),
+                const SizedBox(height: 24),
+                _ClientSection(
+                  title: 'Concluídos',
+                  icon: Icons.done_all,
+                  color: AppColors.mutedForeground(context),
+                  appointments: completed,
+                  emptyMessage: 'Nenhum agendamento concluído',
                   onAppointmentTap: _openDetail,
                 ),
                 const SizedBox(height: 24),
@@ -248,49 +264,125 @@ class _ClientAppointmentsPageState extends State<ClientAppointmentsPage> {
   }
 }
 
-class _RescheduleBanner extends StatelessWidget {
-  final int count;
+class _ClientSection extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final List<ClientAppointmentDisplay> appointments;
+  final String emptyMessage;
+  final void Function(ClientAppointmentDisplay)? onAppointmentTap;
+  final Future<void> Function(String appointmentId)? onCancel;
+  final void Function(ClientAppointmentDisplay)? onRebook;
+  final void Function(ClientAppointmentDisplay)? onAcceptReschedule;
+  final void Function(ClientAppointmentDisplay)? onRefuseReschedule;
+  final bool enableSwipeToCancel;
 
-  const _RescheduleBanner({required this.count});
+  const _ClientSection({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.appointments,
+    required this.emptyMessage,
+    this.onAppointmentTap,
+    this.onCancel,
+    this.onRebook,
+    this.onAcceptReschedule,
+    this.onRefuseReschedule,
+    this.enableSwipeToCancel = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.warning(context).withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.warning(context).withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.schedule_send, color: AppColors.warning(context), size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  count == 1
-                      ? 'Reagendamento solicitado'
-                      : '$count reagendamentos solicitados',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warning(context),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'O profissional propôs um novo horário. Toque no agendamento para aceitar ou recusar.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.mutedForeground(context),
-                  ),
-                ),
-              ],
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (appointments.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.card(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Text(
+              emptyMessage,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.mutedForeground(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          ...appointments.map((d) {
+            final card = Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ClientAppointmentCard(
+                display: d,
+                onTap: onAppointmentTap != null ? () => onAppointmentTap!(d) : null,
+                onCancel: onCancel != null
+                    ? () async {
+                        await onCancel!(d.appointment.id);
+                      }
+                    : null,
+                onRebook: onRebook != null ? () => onRebook!(d) : null,
+                onAcceptReschedule: onAcceptReschedule != null ? () => onAcceptReschedule!(d) : null,
+                onRefuseReschedule: onRefuseReschedule != null ? () => onRefuseReschedule!(d) : null,
+              ),
+            );
+            if (enableSwipeToCancel && onCancel != null) {
+              return Dismissible(
+                key: ValueKey(d.appointment.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.error,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(Icons.delete_outline, color: Colors.white, size: 28),
+                ),
+                confirmDismiss: (_) async {
+                  return await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Cancelar agendamento?'),
+                      content: const Text('Tem certeza que deseja cancelar este agendamento?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Não'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text('Sim', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                onDismissed: (_) => onCancel!(d.appointment.id),
+                child: card,
+              );
+            }
+            return card;
+          }),
+      ],
     );
   }
 }

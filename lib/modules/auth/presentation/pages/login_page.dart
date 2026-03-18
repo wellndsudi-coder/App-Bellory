@@ -327,6 +327,9 @@ class _LoginPageState extends State<LoginPage> {
                       fontSize: 16,
                     ),
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) =>
+                        FocusScope.of(context).nextFocus(),
                     decoration: InputDecoration(
                       hintText: 'E-mail',
                       hintStyle: const TextStyle(
@@ -371,6 +374,9 @@ class _LoginPageState extends State<LoginPage> {
                           fontSize: 16,
                         ),
                         obscureText: !_showPassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) =>
+                            _isLoading ? null : _submit(),
                         decoration: InputDecoration(
                           hintText: 'Senha',
                           hintStyle: const TextStyle(

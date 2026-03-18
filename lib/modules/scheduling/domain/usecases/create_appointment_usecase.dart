@@ -10,9 +10,10 @@ class CreateAppointmentUseCase {
   CreateAppointmentUseCase(this.repository, {required this.manualBlockRepository});
 
   Future<void> call(Appointment appointment) async {
-    // 1. Garantir status inicial
-    if (appointment.status != AppointmentStatus.pending) {
-      throw Exception("Novo agendamento deve iniciar como pendente.");
+    // 1. Status inicial: pendente (com confirmação) ou aprovado (agendamento automático)
+    if (appointment.status != AppointmentStatus.pending &&
+        appointment.status != AppointmentStatus.approved) {
+      throw Exception("Novo agendamento deve iniciar como pendente ou aprovado.");
     }
 
     // 2. Não permitir horário passado

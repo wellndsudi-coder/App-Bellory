@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -12,7 +12,9 @@ import 'package:bellory/modules/services/domain/usecases/get_services.dart';
 import 'package:bellory/modules/services/domain/usecases/get_addons_for_base_service_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
-import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart' show ClientDisplay;
+import 'package:bellory/modules/users/domain/usecases/get_clients_by_tenant_usecase.dart';
 import 'package:bellory/modules/scheduling/presentation/controllers/schedule_controller.dart';
 import 'package:bellory/modules/scheduling/presentation/widgets/base_service_selector.dart';
 import 'package:bellory/modules/scheduling/presentation/widgets/addon_selector.dart';
@@ -48,7 +50,8 @@ class _AgendaCreateAppointmentSheetState
   final _createUseCase = GetIt.I<CreateAppointmentUseCase>();
   final _getServices = GetIt.I<GetServices>();
   final _getAddons = GetIt.I<GetAddonsForBaseServiceUseCase>();
-  final _getClients = GetIt.I<GetClientsByProfessionalUseCase>();
+  final _getClientsByTenant = GetIt.I<GetClientsByTenantUseCase>();
+  final _getSlots = GetIt.I<GetAvailableSlotsUseCase>();
   final _tenantSession = GetIt.I<TenantSession>();
 
   late ScheduleController _controller;
@@ -59,6 +62,8 @@ class _AgendaCreateAppointmentSheetState
   bool _loading = true;
   bool _submitting = false;
   late DateTime _effectiveSlot;
+  List<DateTime> _availableSlots = [];
+  bool _slotsLoading = false;
 
   @override
   void initState() {
@@ -77,7 +82,7 @@ class _AgendaCreateAppointmentSheetState
       final tenantId = _tenantSession.tenantId;
       if (tenantId == null) return;
 
-      var clients = await _getClients(widget.professionalId);
+      var clients = await _getClientsByTenant(tenantId);
       final services = await _getServices(tenantId);
 
       ClientDisplay? initialClient;
@@ -111,6 +116,29 @@ class _AgendaCreateAppointmentSheetState
     if (tenantId == null) return;
     final addons = await _getAddons(tenantId, s.id);
     setState(() => _addons = addons);
+    _loadAvailableSlots();
+  }
+
+  Future<void> _loadAvailableSlots() async {
+    final date = _controller.selectedDate ?? widget.date;
+    final duration = _controller.totalDurationMinutes;
+    if (duration <= 0) return;
+    setState(() => _slotsLoading = true);
+    try {
+      final slots = await _getSlots(
+        professionalId: widget.professionalId,
+        date: date,
+        durationMinutes: duration,
+      );
+      if (mounted) {
+        setState(() {
+          _availableSlots = slots;
+          _slotsLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _slotsLoading = false);
+    }
   }
 
   Future<void> _create() async {
@@ -398,6 +426,7 @@ class _AgendaCreateAppointmentSheetState
     _controller.setSelectedDate(date);
     _controller.setSelectedTime(_effectiveSlot);
     setState(() {});
+    _loadAvailableSlots();
   }
 
   Future<void> _pickFullCalendar() async {
@@ -414,14 +443,15 @@ class _AgendaCreateAppointmentSheetState
     }
   }
 
-  Future<void> _pickExtraTime() async {
-    final date = _controller.selectedDate!;
+  /// Permite marcar fora do horário de expediente (qualquer horário).
+  Future<void> _pickOutsideHours() async {
+    final date = _controller.selectedDate ?? widget.date;
     final isToday = date.year == DateTime.now().year &&
         date.month == DateTime.now().month &&
         date.day == DateTime.now().day;
     final initial = isToday
-        ? TimeOfDay.fromDateTime(widget.slot)
-        : TimeOfDay(hour: widget.slot.hour, minute: widget.slot.minute);
+        ? TimeOfDay.fromDateTime(_effectiveSlot)
+        : TimeOfDay(hour: _effectiveSlot.hour, minute: _effectiveSlot.minute);
     final picked = await showTimePicker(
       context: context,
       initialTime: initial,
@@ -542,12 +572,93 @@ class _AgendaCreateAppointmentSheetState
                         ],
                       ),
                       TextButton.icon(
-                        onPressed: _pickExtraTime,
+                        onPressed: _pickOutsideHours,
                         icon: const Icon(Icons.schedule, size: 18),
-                        label: const Text('Horário extra'),
+                        label: const Text('Fora do expediente'),
                       ),
                     ],
                   ),
+                ),
+                Consumer<ScheduleController>(
+                  builder: (context, ctrl, _) {
+                    if (ctrl.baseService == null) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        Text(
+                          'Horários disponíveis',
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.mutedForeground(context),
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_slotsLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )),
+                          )
+                        else if (_availableSlots.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Nenhum horário livre no expediente. Use "Fora do expediente" para marcar outro horário.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.mutedForeground(context),
+                              ),
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: _availableSlots.map((slot) {
+                              final isSelected = _effectiveSlot.year == slot.year &&
+                                  _effectiveSlot.month == slot.month &&
+                                  _effectiveSlot.day == slot.day &&
+                                  _effectiveSlot.hour == slot.hour &&
+                                  _effectiveSlot.minute == slot.minute;
+                              return GestureDetector(
+                                onTap: () {
+                                  _effectiveSlot = slot;
+                                  _controller.setSelectedTime(slot);
+                                  setState(() {});
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary(context)
+                                        : AppColors.fillColor(context),
+                                    borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.primary(context)
+                                          : AppColors.border(context),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    AppDateFormatter.friendlyTime(slot),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      color: isSelected
+                                          ? Theme.of(context).colorScheme.onPrimary
+                                          : AppColors.textPrimary(context),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -631,6 +742,7 @@ class _AgendaCreateAppointmentSheetState
                             onToggle: (s) {
                               ctrl.toggleAddon(s);
                               ctrl.setSelectedTime(_effectiveSlot);
+                              _loadAvailableSlots();
                             },
                             totalDurationMinutes: ctrl.totalDurationMinutes,
                             totalPrice: ctrl.totalPrice,

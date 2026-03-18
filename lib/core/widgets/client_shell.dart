@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bellory/core/auth/session_manager.dart';
 import 'package:bellory/core/layout/app_layout.dart';
@@ -14,6 +14,7 @@ import 'package:bellory/modules/dashboard/presentation/pages/client_favorites_pa
 import 'package:bellory/modules/dashboard/presentation/pages/client_history_page.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/client_profile_page.dart';
 import 'package:bellory/modules/scheduling/presentation/pages/create_appointment_page.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 class ClientShell extends StatefulWidget {
   const ClientShell({super.key, this.initialPageIndex = 0});
@@ -43,10 +44,12 @@ class _ClientShellState extends State<ClientShell> {
   final _session = getIt<TenantSession>();
   final _whiteLabel = getIt<WhiteLabelService>();
   final _sessionManager = getIt<SessionManager>();
+  final _userRepo = getIt<UserRepository>();
 
   late int _currentPageIndex;
   int _createAppointmentKey = 0;
   _PendingBookingSlot? _pendingSlot;
+  String? _userDisplayName;
 
   static const _titles = [
     'Painel de controle',
@@ -63,6 +66,19 @@ class _ClientShellState extends State<ClientShell> {
     _currentPageIndex = widget.initialPageIndex.clamp(0, 5);
     _session.setActiveMode('client');
     _ensureSessionAndLoadWhiteLabel();
+    _loadUserDisplayName();
+  }
+
+  Future<void> _loadUserDisplayName() async {
+    final uid = _session.uid;
+    if (uid == null) return;
+    try {
+      final data = await _userRepo.getUser(uid);
+      final name = data['name'] as String?;
+      if (mounted && name != null && name.trim().isNotEmpty) {
+        setState(() => _userDisplayName = name.trim());
+      }
+    } catch (_) {}
   }
 
   Future<void> _ensureSessionAndLoadWhiteLabel() async {
@@ -110,14 +126,23 @@ class _ClientShellState extends State<ClientShell> {
   }
 
   String _getUserInitials() {
-    final user = FirebaseAuth.instance.currentUser;
-    final name = user?.displayName;
+    final name = _userDisplayName;
     if (name != null && name.isNotEmpty) {
       final parts = name.trim().split(RegExp(r'\s+'));
       if (parts.length >= 2) {
-        return '${parts[0][0]}${parts[1][0]}';
+        final a = parts[0].isNotEmpty ? parts[0][0] : '';
+        final b = parts[1].isNotEmpty ? parts[1][0] : '';
+        return '$a$b'.toUpperCase();
       }
-      return parts[0].length >= 2 ? parts[0].substring(0, 2) : parts[0];
+      final s = parts[0];
+      return s.length >= 2 ? s.substring(0, 2).toUpperCase() : s.toUpperCase();
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    final displayName = user?.displayName;
+    if (displayName != null && displayName.isNotEmpty) {
+      final parts = displayName.trim().split(RegExp(r'\s+'));
+      if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      return parts[0].length >= 2 ? parts[0].substring(0, 2).toUpperCase() : parts[0].toUpperCase();
     }
     final email = user?.email;
     if (email != null && email.length >= 2) {

@@ -28,6 +28,7 @@ class _EditTenantPageState extends State<EditTenantPage> {
   final _cityController = TextEditingController();
 
   bool _loading = false;
+  bool _appointmentRequiresConfirmation = true;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _EditTenantPageState extends State<EditTenantPage> {
         _descriptionController.text = config.description ?? '';
         _addressController.text = config.address ?? '';
         _cityController.text = config.city ?? '';
+        _appointmentRequiresConfirmation = config.appointmentRequiresConfirmation;
       });
     } catch (e) {
       if (mounted) {
@@ -174,6 +176,8 @@ class _EditTenantPageState extends State<EditTenantPage> {
                   const SizedBox(height: 24),
                   _buildNameSection(),
                   const SizedBox(height: 24),
+                  _buildAgendamentoSection(),
+                  const SizedBox(height: 24),
                   _buildSalonInfoSection(),
                   const SizedBox(height: 32),
                 ],
@@ -288,6 +292,83 @@ class _EditTenantPageState extends State<EditTenantPage> {
               onPressed: _saveSalonInfo,
               child: const Text('Salvar informações'),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAgendamentoSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Agendamento',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _appointmentRequiresConfirmation
+                ? 'Com confirmação: o profissional precisa aceitar cada agendamento.'
+                : 'Automático: agendamentos ficam confirmados assim que o cliente marca.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.mutedForeground(context),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Requer confirmação do profissional',
+                  style: TextStyle(
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+              Switch(
+                value: _appointmentRequiresConfirmation,
+                onChanged: (value) async {
+                  if (_session.tenantId == null) return;
+                  setState(() => _appointmentRequiresConfirmation = value);
+                  try {
+                    await _tenantRemote.updateTenantConfig(
+                      tenantId: _session.tenantId!,
+                      appointmentRequiresConfirmation: value,
+                    );
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            value
+                                ? 'Agendamentos passam a requerer confirmação do profissional'
+                                : 'Agendamentos passam a ser confirmados automaticamente',
+                          ),
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => _appointmentRequiresConfirmation = !value);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Erro: $e')),
+                      );
+                    }
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),

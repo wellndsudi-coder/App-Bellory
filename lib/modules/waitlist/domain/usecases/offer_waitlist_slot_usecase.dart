@@ -1,4 +1,4 @@
-﻿import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';

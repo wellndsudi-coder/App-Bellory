@@ -112,6 +112,7 @@ class TenantRemoteDataSource {
     String? phone,
     String? description,
     Map<String, dynamic>? openingHours,
+    bool? appointmentRequiresConfirmation,
   }) async {
     final updates = <String, dynamic>{};
     if (name != null) updates['name'] = name;
@@ -125,6 +126,7 @@ class TenantRemoteDataSource {
     if (phone != null) updates['phone'] = phone;
     if (description != null) updates['description'] = description;
     if (openingHours != null) updates['openingHours'] = openingHours;
+    if (appointmentRequiresConfirmation != null) updates['appointmentRequiresConfirmation'] = appointmentRequiresConfirmation;
     if (updates.isEmpty) return;
     await _firestore.collection('tenants').doc(tenantId).update(updates);
   }

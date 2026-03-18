@@ -1,4 +1,4 @@
-﻿import 'package:bellory/core/utils/appointment_status_label.dart';
+import 'package:bellory/core/utils/appointment_status_label.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
 import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
@@ -43,6 +43,14 @@ String _clientDisplayName(String clientId, Map<String, String> clientNames) {
   return clientNames[clientId] ?? 'Cliente';
 }
 
+/// Nunca retorna o UID; prioriza name → displayName → email (prefixo) → 'Cliente'.
+String _resolveClientName(String? name, String? displayName, String? email, String id) {
+  if (name != null && name.trim().isNotEmpty) return name.trim();
+  if (displayName != null && displayName.trim().isNotEmpty) return displayName.trim();
+  if (email != null && email.isNotEmpty) return email.contains('@') ? email.split('@').first : email;
+  return 'Cliente';
+}
+
 class GetWeeklyTimeGridUseCase {
   final SchedulingRepository repository;
   final UserRepository? userRepository;
@@ -83,10 +91,10 @@ class GetWeeklyTimeGridUseCase {
               final id = clientIds[i];
               if (i < users.length) {
                 final u = users[i];
-                clientNames[id] = (u['name'] as String?) ??
-                    (u['displayName'] as String?) ??
-                    (u['email'] as String?) ??
-                    id;
+                final name = u['name'] as String?;
+                final displayName = u['displayName'] as String?;
+                final email = u['email'] as String?;
+                clientNames[id] = _resolveClientName(name, displayName, email, id);
               }
               clientNames.putIfAbsent(id, () => 'Cliente');
             }
@@ -167,10 +175,10 @@ class GetWeeklyTimeGridUseCase {
               final id = clientIds[i];
               if (i < users.length) {
                 final u = users[i];
-                clientNames[id] = (u['name'] as String?) ??
-                    (u['displayName'] as String?) ??
-                    (u['email'] as String?) ??
-                    id;
+                final name = u['name'] as String?;
+                final displayName = u['displayName'] as String?;
+                final email = u['email'] as String?;
+                clientNames[id] = _resolveClientName(name, displayName, email, id);
               }
               clientNames.putIfAbsent(id, () => 'Cliente');
             }

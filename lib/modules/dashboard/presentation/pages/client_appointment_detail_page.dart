@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:bellory/core/theme/app_colors.dart';
@@ -158,56 +158,22 @@ class ClientAppointmentDetailPage extends StatelessWidget {
             ),
             if (a.status == AppointmentStatus.pending) ...[
               const SizedBox(height: 24),
-              AppButton(
-                text: 'Aceitar horário',
-                onPressed: () async {
-                  try {
-                    await GetIt.I<ApproveAppointmentUseCase>()(a);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Agendamento confirmado!')),
-                      );
-                      Navigator.of(context).pop(true);
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(e.toString())),
-                      );
-                    }
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              AppButton(
-                text: 'Recusar',
-                variant: AppButtonVariant.outline,
-                onPressed: () async {
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Recusar horário?'),
-                      content: const Text(
-                        'O agendamento proposto será recusado e o horário ficará disponível.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Voltar'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: Text('Sim, recusar', style: TextStyle(color: AppColors.error(ctx))),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirm == true) {
+              if (a.initiatedBy == 'professional') ...[
+                Text(
+                  'O profissional reservou este horário para você. Aceite ou recuse.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.mutedForeground(context),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppButton(
+                  text: 'Aceitar horário',
+                  onPressed: () async {
                     try {
-                      await GetIt.I<RejectAppointmentUseCase>()(a);
+                      await GetIt.I<ApproveAppointmentUseCase>()(a);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Horário recusado.')),
+                          const SnackBar(content: Text('Agendamento confirmado!')),
                         );
                         Navigator.of(context).pop(true);
                       }
@@ -218,9 +184,74 @@ class ClientAppointmentDetailPage extends StatelessWidget {
                         );
                       }
                     }
-                  }
-                },
-              ),
+                  },
+                ),
+                const SizedBox(height: 12),
+                AppButton(
+                  text: 'Recusar',
+                  variant: AppButtonVariant.outline,
+                  onPressed: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Recusar horário?'),
+                        content: const Text(
+                          'O agendamento será recusado e o horário ficará disponível.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Voltar'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text('Sim, recusar', style: TextStyle(color: AppColors.error(ctx))),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm == true) {
+                      try {
+                        await GetIt.I<RejectAppointmentUseCase>()(a);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Horário recusado.')),
+                          );
+                          Navigator.of(context).pop(true);
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(e.toString())),
+                          );
+                        }
+                      }
+                    }
+                  },
+                ),
+              ] else ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.mutedForeground(context).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.schedule, size: 20, color: AppColors.mutedForeground(context)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Aguardando confirmação do profissional',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppColors.mutedForeground(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ] else if (a.status == AppointmentStatus.rescheduleRequested) ...[
               const SizedBox(height: 24),
               AppButton(

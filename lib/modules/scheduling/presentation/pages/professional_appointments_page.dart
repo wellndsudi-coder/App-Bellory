@@ -121,12 +121,8 @@ class _ProfessionalAppointmentsPageState
       if (nonGuestIds.isNotEmpty) {
         final users = await _userRepo.getUsersByIds(nonGuestIds);
         for (var i = 0; i < nonGuestIds.length && i < users.length; i++) {
-          final u = users[i];
-          final name = (u['name'] as String?) ??
-              (u['displayName'] as String?) ??
-              (u['email'] as String?) ??
-              nonGuestIds[i];
-          clientNames[nonGuestIds[i]] = name;
+          final id = nonGuestIds[i];
+          clientNames[id] = _clientDisplayName(users[i], id);
         }
       }
 
@@ -159,6 +155,18 @@ class _ProfessionalAppointmentsPageState
     }
   }
 
+  /// Nome do cliente: prioriza o nome cadastrado no perfil (Configurações do cliente).
+  /// Nunca exibe o UID; se não houver nome/email, exibe "Cliente".
+  String _clientDisplayName(Map<String, dynamic> u, String id) {
+    final name = u['name'] as String?;
+    if (name != null && name.trim().isNotEmpty) return name.trim();
+    final displayName = u['displayName'] as String?;
+    if (displayName != null && displayName.trim().isNotEmpty) return displayName.trim();
+    final email = u['email'] as String?;
+    if (email != null && email.isNotEmpty) return email.split('@').first;
+    return id.contains('@') ? id.split('@').first : 'Cliente';
+  }
+
   String _serviceName(Appointment a) =>
       _serviceNames[a.effectiveBaseServiceId] ??
       _serviceNames[a.serviceId] ??
@@ -168,7 +176,7 @@ class _ProfessionalAppointmentsPageState
     final cached = _clientNames[a.clientId];
     if (cached != null) return cached;
     if (a.clientId.startsWith('guest:') && a.clientId.length > 6) return a.clientId.substring(6);
-    return a.clientId;
+    return 'Cliente';
   }
 
   @override

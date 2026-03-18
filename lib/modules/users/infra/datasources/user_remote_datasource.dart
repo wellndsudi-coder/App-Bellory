@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class UserRemoteDataSource {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -84,5 +85,54 @@ class UserRemoteDataSource {
   /// 🔹 Deleta usuário (caso precise no futuro)
   Future<void> deleteUser(String uid) async {
     await _firestore.collection('users').doc(uid).delete();
+  }
+
+  /// 🔹 Lista todos os usuários do tenant (para filtrar por role/roles em memória).
+  /// Suporta documentos com "role" ou apenas "roles" (ex.: clientes com roles: ['client']).
+  Future<List<Map<String, dynamic>>> getUsersByTenant(String tenantId) async {
+    if (tenantId.isEmpty) {
+      debugPrint('[getUsersByTenant] tenantId vazio, retornando []');
+      return [];
+    }
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .where('tenantId', isEqualTo: tenantId)
+          .limit(100)
+          .get(const GetOptions(source: Source.server));
+      final list = snapshot.docs.map((doc) {
+        final data = doc.data();
+        data['uid'] = doc.id;
+        return data;
+      }).toList();
+      debugPrint('[getUsersByTenant] tenantId=$tenantId docs=${snapshot.docs.length}');
+      for (final e in list) {
+        debugPrint('  -> uid=${e['uid']} role=${e['role']} roles=${e['roles']}');
+      }
+      return list;
+    } catch (e, st) {
+      debugPrint('[getUsersByTenant] ERRO tenantId=$tenantId: $e');
+      debugPrint('$st');
+      rethrow;
+    }
+  }
+
+  /// 🔹 Lista usuários do tenant por role (ex.: clientes do salão).
+  Future<List<Map<String, dynamic>>> getUsersByTenantAndRole({
+    required String tenantId,
+    required String role,
+  }) async {
+    if (tenantId.isEmpty || role.isEmpty) return [];
+    final snapshot = await _firestore
+        .collection('users')
+        .where('tenantId', isEqualTo: tenantId)
+        .where('role', isEqualTo: role)
+        .limit(50)
+        .get(const GetOptions(source: Source.server));
+    return snapshot.docs.map((doc) {
+      final data = doc.data();
+      data['uid'] = doc.id;
+      return data;
+    }).toList();
   }
 }

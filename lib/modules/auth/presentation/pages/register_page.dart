@@ -194,7 +194,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -214,7 +214,15 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'O nome não poderá ser alterado após a criação da conta.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AuthWelcomeColors.textMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -232,7 +240,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -251,7 +259,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -270,7 +278,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -290,7 +298,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         _showPassword
                             ? Icons.visibility_off
                             : Icons.visibility,
-                        color: AuthWelcomeColors.textMuted,
+                        color: AuthWelcomeColors.primary,
                         size: 20,
                       ),
                     ),
@@ -304,7 +312,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AuthWelcomeColors.textPrimary,
+                    color: AuthWelcomeColors.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -324,7 +332,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         _showConfirmPassword
                             ? Icons.visibility_off
                             : Icons.visibility,
-                        color: AuthWelcomeColors.textMuted,
+                        color: AuthWelcomeColors.primary,
                         size: 20,
                       ),
                     ),

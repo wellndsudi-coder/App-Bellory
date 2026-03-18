@@ -1,4 +1,4 @@
-﻿import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
+import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
 import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 
 class GetTenantConfigUseCase {
@@ -23,6 +23,7 @@ class GetTenantConfigUseCase {
       openingHours: TenantConfig.openingHoursFromMap(
         data['openingHours'] as Map<String, dynamic>?,
       ),
+      appointmentRequiresConfirmation: data['appointmentRequiresConfirmation'] as bool? ?? true,
     );
   }
 }

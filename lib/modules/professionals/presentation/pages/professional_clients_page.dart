@@ -5,12 +5,15 @@ import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
+import 'package:bellory/modules/users/domain/usecases/get_clients_by_tenant_usecase.dart';
 import 'package:bellory/modules/scheduling/presentation/widgets/agenda_create_appointment_sheet.dart';
 import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
 
 class ProfessionalClientsPage extends StatefulWidget {
-  const ProfessionalClientsPage({super.key});
+  const ProfessionalClientsPage({super.key, this.isActive = true});
+
+  final bool isActive;
 
   @override
   State<ProfessionalClientsPage> createState() => _ProfessionalClientsPageState();
@@ -18,13 +21,16 @@ class ProfessionalClientsPage extends StatefulWidget {
 
 class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
   final _session = GetIt.I<TenantSession>();
-  final _getClients = GetIt.I<GetClientsByProfessionalUseCase>();
+  final _getClientsByTenant = GetIt.I<GetClientsByTenantUseCase>();
+  final _getClientsByProfessional = GetIt.I<GetClientsByProfessionalUseCase>();
   final _userRepo = GetIt.I<UserRepository>();
   final _searchController = TextEditingController();
 
   late Future<List<ClientDisplay>> _future;
   List<ClientDisplay> _allClients = [];
   String _searchQuery = '';
+  /// True se na última carga tínhamos tenantId (consultamos o salão); false se era null.
+  bool _hadTenantId = true;
 
   @override
   void initState() {
@@ -36,18 +42,73 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
   }
 
   @override
+  void didUpdateWidget(ProfessionalClientsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive && mounted) {
+      _load();
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
   void _load() {
-    final profId = _session.professionalId;
-    if (profId != null) {
-      _future = _getClients(profId);
+    final tenantId = _session.tenantId;
+    final professionalId = _session.professionalId;
+    if (tenantId != null && tenantId.isNotEmpty) {
+      _hadTenantId = true;
+      _future = _loadMergedClients(tenantId, professionalId);
     } else {
-      _future = Future.value(<ClientDisplay>[]);
+      _hadTenantId = false;
+      _future = professionalId != null
+          ? _getClientsByProfessional(professionalId)
+          : Future.value(<ClientDisplay>[]);
     }
+  }
+
+  /// Lista = clientes do salão + clientes dos agendamentos (quem já agendou), sem duplicar por id.
+  /// Se a query por tenant falhar (ex.: permissão ou índice), usa só a lista de agendamentos.
+  Future<List<ClientDisplay>> _loadMergedClients(
+    String tenantId,
+    String? professionalId,
+  ) async {
+    List<ClientDisplay> fromTenant = [];
+    try {
+      fromTenant = await _getClientsByTenant(tenantId);
+    } catch (e, st) {
+      assert(() {
+        // ignore: avoid_print
+        print('GetClientsByTenant falhou (verifique regras Firestore e índice users tenantId+role): $e\n$st');
+        return true;
+      }());
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Clientes do salão não carregaram. Verifique se o índice Firestore (users: tenantId, role) está ativo.',
+            ),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    }
+    final fromAppointments = professionalId != null
+        ? await _getClientsByProfessional(professionalId)
+        : <ClientDisplay>[];
+    final byId = <String, ClientDisplay>{};
+    for (final c in fromTenant) {
+      byId[c.id] = c;
+    }
+    for (final c in fromAppointments) {
+      byId.putIfAbsent(c.id, () => c);
+    }
+    final merged = byId.values.toList();
+    merged.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return merged;
   }
 
   String _initials(String name) {
@@ -75,7 +136,10 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
         },
       ),
     ).then((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+        _load();
+        setState(() {});
+      }
     });
   }
 
@@ -104,7 +168,10 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
         onSuccess: () => setState(() {}),
       ),
     ).then((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+        _load();
+        setState(() {});
+      }
     });
   }
 
@@ -122,6 +189,42 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          if (snapshot.hasError) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: AppColors.mutedForeground(context),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Erro ao carregar clientes',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary(context),
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Puxe para atualizar. Se persistir, confira no Firebase: índice da coleção users (tenantId, role) e se seu usuário tem tenantId igual ao do salão.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.mutedForeground(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
           final clients = snapshot.data ?? [];
           if (_allClients.isEmpty && clients.isNotEmpty) {
             _allClients = clients;
@@ -132,6 +235,9 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
                   c.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
 
           if (clients.isEmpty) {
+            final message = _hadTenantId
+                ? 'Nenhum cliente cadastrado no salão. Clientes que entrarem no seu salão aparecerão aqui.'
+                : 'Não foi possível identificar o salão. Saia e entre novamente ou puxe para atualizar.';
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
@@ -140,7 +246,7 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.people_outline,
+                      _hadTenantId ? Icons.people_outline : Icons.info_outline,
                       size: 64,
                       color: AppColors.mutedForeground(context),
                     ),
@@ -154,7 +260,7 @@ class _ProfessionalClientsPageState extends State<ProfessionalClientsPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Clientes aparecerão aqui após o primeiro agendamento.',
+                      message,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -314,15 +420,13 @@ class _ClientDetailSheetState extends State<_ClientDetailSheet> {
           _loading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
+      // Permissão ou rede: exibe o que temos (nome da lista) sem e-mail/telefone.
       if (mounted) {
         setState(() {
           _userData = {};
           _loading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao carregar cliente: ${e.toString()}')),
-        );
       }
     }
   }

@@ -116,12 +116,8 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
       if (nonGuestIds.isNotEmpty) {
         final users = await _userRepo.getUsersByIds(nonGuestIds);
         for (var i = 0; i < nonGuestIds.length && i < users.length; i++) {
-          final u = users[i];
-          final name = (u['name'] as String?) ??
-              (u['displayName'] as String?) ??
-              (u['email'] as String?) ??
-              nonGuestIds[i];
-          clientNames[nonGuestIds[i]] = name;
+          final id = nonGuestIds[i];
+          clientNames[id] = _clientDisplayName(users[i], id);
         }
       }
       if (tenantId != null) {
@@ -172,12 +168,8 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
         if (nonGuestIds.isNotEmpty) {
           final users = await _userRepo.getUsersByIds(nonGuestIds);
           for (var i = 0; i < nonGuestIds.length && i < users.length; i++) {
-            final u = users[i];
-            final name = (u['name'] as String?) ??
-                (u['displayName'] as String?) ??
-                (u['email'] as String?) ??
-                nonGuestIds[i];
-            clientNames[nonGuestIds[i]] = name;
+            final id = nonGuestIds[i];
+            clientNames[id] = _clientDisplayName(users[i], id);
           }
         }
 
@@ -209,41 +201,18 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
     _load();
   }
 
-  Future<void> _reschedulePending(Appointment appointment) async {
-    final message = await showDialog<String>(
-      context: context,
-      builder: (c) {
-        final controller = TextEditingController();
-        return AlertDialog(
-          title: const Text('Solicitar reagendamento'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Digite uma mensagem para o cliente (opcional):',
-                style: TextStyle(fontSize: 14, color: AppColors.mutedForeground(c)),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  hintText: 'Mensagem',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
-            TextButton(onPressed: () => Navigator.pop(c, controller.text.trim()), child: const Text('Continuar')),
-          ],
-        );
-      },
-    );
-    if (!mounted || message == null) return;
+  /// Nome do cliente para exibição: prioriza o nome cadastrado no perfil (Configurações).
+  String _clientDisplayName(Map<String, dynamic> u, String id) {
+    final name = u['name'] as String?;
+    if (name != null && name.trim().isNotEmpty) return name.trim();
+    final displayName = u['displayName'] as String?;
+    if (displayName != null && displayName.trim().isNotEmpty) return displayName.trim();
+    final email = u['email'] as String?;
+    if (email != null && email.isNotEmpty) return email.split('@').first;
+    return id.contains('@') ? id.split('@').first : 'Cliente';
+  }
 
+  Future<void> _reschedulePending(Appointment appointment) async {
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime.now(),
@@ -260,6 +229,45 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
 
     final newStart = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final newEnd = newStart.add(Duration(minutes: appointment.finalDuration));
+    final oldStart = appointment.scheduledStart;
+    final defaultMessage =
+        'Seu horário de ${AppDateFormatter.friendlyDateAndTime(oldStart)} foi alterado para ${AppDateFormatter.friendlyDateAndTime(newStart)}. Por favor confirme sua disponibilidade.';
+
+    final message = await showDialog<String>(
+      context: context,
+      builder: (c) {
+        final controller = TextEditingController(text: defaultMessage);
+        return AlertDialog(
+          title: const Text('Solicitar reagendamento'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'O cliente será notificado. Mensagem:',
+                style: TextStyle(fontSize: 14, color: AppColors.mutedForeground(c)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
+            TextButton(
+              onPressed: () => Navigator.pop(c, controller.text.trim()),
+              child: const Text('Confirmar'),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || message == null) return;
 
     try {
       await _rescheduleUseCase(
@@ -270,6 +278,7 @@ class _ProfessionalDashboardState extends State<ProfessionalDashboard> {
       );
       if (mounted) {
         _loadPending();
+        _load();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Reagendamento solicitado! O cliente será notificado.')),
         );
@@ -669,7 +678,7 @@ class _UpcomingAppointmentsCarouselState extends State<_UpcomingAppointmentsCaro
                   itemCount: appointments.length,
                   itemBuilder: (context, index) {
                     final a = appointments[index];
-                    final clientName = widget.clientNames[a.clientId] ?? a.clientId;
+                    final clientName = widget.clientNames[a.clientId] ?? 'Cliente';
                     final serviceName = widget.serviceNames[a.effectiveBaseServiceId] ??
                         widget.serviceNames[a.serviceId] ??
                         'Atendimento';
@@ -1020,7 +1029,7 @@ class _PendingAppointmentsCarouselState extends State<_PendingAppointmentsCarous
                   itemCount: appointments.length,
                   itemBuilder: (context, index) {
                     final a = appointments[index];
-                    final clientName = widget.clientNames[a.clientId] ?? a.clientId;
+                    final clientName = widget.clientNames[a.clientId] ?? 'Cliente';
                     final serviceName = widget.serviceNames[a.effectiveBaseServiceId] ??
                         widget.serviceNames[a.serviceId] ??
                         'Atendimento';

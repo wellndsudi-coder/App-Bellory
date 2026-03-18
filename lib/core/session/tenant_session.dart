@@ -29,8 +29,9 @@ class TenantSession {
   bool get isOwner =>
       _roles.contains('owner') || _roles.contains('admin');
 
-  bool get canSwitchToProfessional =>
-      isOwner && _roles.contains('professional');
+  /// Dono/admin pode abrir o modo profissional (web e app).
+  /// O `professionalId` é resolvido por e-mail na lista de profissionais quando aplicável.
+  bool get canSwitchToProfessional => isOwner;
 
   void setSession({
     required String tenantId,

@@ -18,6 +18,7 @@ import 'package:bellory/modules/settings/presentation/pages/settings_page.dart';
 import 'package:bellory/modules/subscription/presentation/pages/plans_page.dart';
 import 'package:bellory/modules/subscription/presentation/widgets/trial_banner.dart';
 import 'package:bellory/modules/reports/presentation/pages/reports_page.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -30,9 +31,11 @@ class _AdminShellState extends State<AdminShell> {
   final _session = getIt<TenantSession>();
   final _whiteLabel = getIt<WhiteLabelService>();
   final _sessionManager = getIt<SessionManager>();
+  final _userRepo = getIt<UserRepository>();
   final _dashboardRefreshTrigger = ValueNotifier(0);
 
   int _currentPageIndex = 0;
+  String? _userDisplayName;
 
   @override
   void dispose() {
@@ -44,11 +47,33 @@ class _AdminShellState extends State<AdminShell> {
   void initState() {
     super.initState();
     _session.setActiveMode('admin');
-    final tenantId = _session.tenantId;
-    if (tenantId != null) {
+    _ensureSessionAndLoadWhiteLabel();
+    _registerFcmIfEnabled();
+    _loadUserDisplayName();
+  }
+
+  Future<void> _ensureSessionAndLoadWhiteLabel() async {
+    var tenantId = _session.tenantId;
+    if (tenantId == null || tenantId.isEmpty) {
+      await _sessionManager.validateSessionForWeb();
+      tenantId = _session.tenantId;
+    }
+    if (tenantId != null && mounted) {
       _whiteLabel.load(tenantId);
     }
-    _registerFcmIfEnabled();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadUserDisplayName() async {
+    final uid = _session.uid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final data = await _userRepo.getUser(uid);
+      final name = data['name'] as String?;
+      if (mounted && name != null && name.trim().isNotEmpty) {
+        setState(() => _userDisplayName = name.trim());
+      }
+    } catch (_) {}
   }
 
   Future<void> _registerFcmIfEnabled() async {
@@ -155,14 +180,23 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   String _getUserInitials() {
-    final user = FirebaseAuth.instance.currentUser;
-    final name = user?.displayName;
+    final name = _userDisplayName;
     if (name != null && name.isNotEmpty) {
       final parts = name.trim().split(RegExp(r'\s+'));
       if (parts.length >= 2) {
-        return '${parts[0][0]}${parts[1][0]}';
+        final a = parts[0].isNotEmpty ? parts[0][0] : '';
+        final b = parts[1].isNotEmpty ? parts[1][0] : '';
+        return '$a$b'.toUpperCase();
       }
-      return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1);
+      final s = parts[0];
+      return s.length >= 2 ? s.substring(0, 2).toUpperCase() : s.toUpperCase();
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    final displayName = user?.displayName;
+    if (displayName != null && displayName.isNotEmpty) {
+      final parts = displayName.trim().split(RegExp(r'\s+'));
+      if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      return parts[0].length >= 2 ? parts[0].substring(0, 2).toUpperCase() : parts[0].toUpperCase();
     }
     final email = user?.email;
     if (email != null && email.isNotEmpty) {

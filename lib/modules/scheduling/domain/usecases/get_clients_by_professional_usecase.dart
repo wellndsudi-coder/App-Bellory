@@ -1,6 +1,21 @@
 import '../repositories/scheduling_repository.dart';
 import '../../../users/domain/repositories/user_repository.dart';
 
+/// Nome para exibição: prioriza o nome cadastrado pelo cliente no perfil (Firestore).
+/// Nunca retorna o UID bruto; se não houver nome/email, exibe "Cliente".
+String _resolveClientDisplayName(Map<String, dynamic>? u, String id) {
+  if (u == null) {
+    return id.contains('@') ? id.split('@').first : 'Cliente';
+  }
+  final name = u['name'] as String?;
+  if (name != null && name.trim().isNotEmpty) return name.trim();
+  final displayName = u['displayName'] as String?;
+  if (displayName != null && displayName.trim().isNotEmpty) return displayName.trim();
+  final email = u['email'] as String?;
+  if (email != null && email.isNotEmpty) return email.split('@').first;
+  return 'Cliente';
+}
+
 /// Cliente com dados para exibição (do profissional).
 class ClientDisplay {
   final String id;
@@ -48,9 +63,7 @@ class GetClientsByProfessionalUseCase {
     for (var i = 0; i < nonGuestIds.length; i++) {
       final id = nonGuestIds[i];
       final u = i < users.length ? users[i] : null;
-      final name = u != null
-          ? ((u['name'] as String?) ?? (u['displayName'] as String?) ?? (u['email'] as String?) ?? id)
-          : id;
+      final name = _resolveClientDisplayName(u, id);
       result.add(ClientDisplay(id: id, name: name));
     }
 

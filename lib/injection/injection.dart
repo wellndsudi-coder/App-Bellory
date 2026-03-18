@@ -94,6 +94,7 @@ import 'package:bellory/modules/scheduling/domain/usecases/complete_appointment_
 import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_client_appointments_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
+import 'package:bellory/modules/users/domain/usecases/get_clients_by_tenant_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_manual_blocks_by_period_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_monthly_agenda_stats_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/save_manual_block_usecase.dart';
@@ -514,6 +515,9 @@ Future<void> setupInjection() async {
       schedulingRepository: getIt<SchedulingRepository>(),
       userRepository: getIt<UserRepository>(),
     ),
+  );
+  getIt.registerLazySingleton<GetClientsByTenantUseCase>(
+    () => GetClientsByTenantUseCase(getIt<UserRepository>()),
   );
 
   getIt.registerLazySingleton<GetClientAppointmentsUseCase>(

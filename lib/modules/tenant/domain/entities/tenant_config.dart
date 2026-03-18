@@ -28,6 +28,9 @@ class TenantConfig {
   final String? phone;
   final String? description;
   final OpeningHoursMap openingHours;
+  /// true = agendamento com confirmação (profissional precisa aceitar).
+  /// false = agendamento automático (já fica confirmado ao marcar).
+  final bool appointmentRequiresConfirmation;
 
   const TenantConfig({
     required this.name,
@@ -37,6 +40,7 @@ class TenantConfig {
     this.phone,
     this.description,
     this.openingHours = const {},
+    this.appointmentRequiresConfirmation = true,
   });
 
   static OpeningHoursMap openingHoursFromMap(Map<String, dynamic>? map) {

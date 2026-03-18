@@ -21,6 +21,8 @@ import 'package:bellory/shared/widgets/dashboard_card.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/core/theme/app_theme.dart';
+import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 enum WeeklyChartMode { revenue, appointments }
 
@@ -47,8 +49,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
   final _weeklyRevenueUseCase = GetIt.I<GetWeeklyRevenueUseCase>();
   final _weeklyAppointmentsUseCase = GetIt.I<GetWeeklyAppointmentsUseCase>();
   final _weeklyOccupationUseCase = GetIt.I<GetTenantWeeklyOccupationUseCase>();
+  final _session = GetIt.I<TenantSession>();
+  final _userRepo = GetIt.I<UserRepository>();
 
   WeeklyChartMode _chartMode = WeeklyChartMode.revenue;
+  String? _userDisplayName;
 
   late Future<({
     AdminMetrics metrics,
@@ -63,7 +68,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
   void initState() {
     super.initState();
     _loadData();
+    _loadUserDisplayName();
     widget.refreshTrigger?.addListener(_loadData);
+  }
+
+  Future<void> _loadUserDisplayName() async {
+    final uid = _session.uid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final data = await _userRepo.getUser(uid);
+      final name = data['name'] as String?;
+      if (mounted && name != null && name.trim().isNotEmpty) {
+        setState(() => _userDisplayName = name.trim());
+      }
+    } catch (_) {}
   }
 
   @override
@@ -101,6 +119,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   String _getUserName() {
+    if (_userDisplayName != null && _userDisplayName!.isNotEmpty) {
+      return _userDisplayName!;
+    }
     final user = FirebaseAuth.instance.currentUser;
     final name = user?.displayName;
     if (name != null && name.isNotEmpty) return name.split(' ').first;

@@ -99,7 +99,6 @@ class _ClientProfilePageState extends State<ClientProfilePage> {
     setState(() => _saving = true);
     try {
       await _userRepo.updateUser(uid, {
-        'name': _nameController.text.trim(),
         'address': _addressController.text.trim(),
         'phone': _phoneController.text.trim(),
       });
@@ -221,14 +220,33 @@ class _ClientProfilePageState extends State<ClientProfilePage> {
                       ),
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  textCapitalization: TextCapitalization.words,
+                Text(
+                  'Nome',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppColors.mutedForeground(context),
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.person_outline, size: 20, color: AppColors.mutedForeground(context)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _nameController.text.isEmpty ? '—' : _nameController.text,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: AppColors.textPrimary(context),
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Definido na criação da conta e não pode ser alterado.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.mutedForeground(context),
+                      ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

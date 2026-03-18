@@ -18,7 +18,8 @@ import '../../modules/onboarding/presentation/pages/onboarding_page.dart';
 import '../../modules/auth/domain/entities/onboarding_data.dart';
 import '../../modules/availability/presentation/pages/admin_professional_availability_page.dart';
 
-GoRouter createAppRouter() => GoRouter(
+GoRouter createAppRouter({GlobalKey<NavigatorState>? navigatorKey}) => GoRouter(
+  navigatorKey: navigatorKey,
   initialLocation: '/session-check',
   refreshListenable: getIt<AuthState>(),
   redirect: (context, state) {

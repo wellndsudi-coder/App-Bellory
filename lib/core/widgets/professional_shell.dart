@@ -12,7 +12,9 @@ import 'package:bellory/injection/injection.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/professional_dashboard.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/professional_reports_page.dart';
 import 'package:bellory/modules/scheduling/presentation/pages/professional_agenda_page.dart';
-import 'package:bellory/modules/professionals/presentation/pages/professional_clients_page.dart';
+import 'package:bellory/modules/clients/presentation/pages/clients_page.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart' show ClientDisplay;
+import 'package:bellory/modules/scheduling/presentation/widgets/agenda_create_appointment_sheet.dart';
 import 'package:bellory/modules/professionals/presentation/pages/professional_services_page.dart';
 import 'package:bellory/modules/professionals/presentation/pages/professional_settings_page.dart';
 import 'package:bellory/modules/availability/presentation/pages/professional_availability_page.dart';
@@ -67,7 +69,8 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     // Sempre validar sessão ao entrar no modo professional para garantir
     // tenantId e professionalId corretos (evita pendentes não aparecerem na agenda web).
     final needRefresh = tenantId == null ||
-        (_session.professionalId == null && _session.hasRole('professional'));
+        (_session.professionalId == null &&
+            (_session.hasRole('professional') || _session.isOwner));
     if (needRefresh) {
       await _sessionManager.validateSessionForWeb();
       tenantId = _session.tenantId;
@@ -103,6 +106,31 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
       if (index != 1) _agendaInitialDate = null;
       _currentPageIndex = index;
     });
+  }
+
+  void _openAgendarForClient(BuildContext context, ClientDisplay client) {
+    final profId = _session.professionalId;
+    if (profId == null || profId.isEmpty) return;
+    final now = DateTime.now();
+    var date = DateTime(now.year, now.month, now.day);
+    var slot = DateTime(now.year, now.month, now.day, 9, 0);
+    if (slot.isBefore(now)) {
+      date = date.add(const Duration(days: 1));
+      slot = DateTime(date.year, date.month, date.day, 9, 0);
+    }
+    showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => AgendaCreateAppointmentSheet(
+        date: date,
+        slot: slot,
+        professionalId: profId,
+        initialClientId: client.id,
+        initialClientName: client.name,
+        onSuccess: () => setState(() {}),
+      ),
+    );
   }
 
   void _navigateToAgendaWithDate(DateTime date) {
@@ -174,7 +202,9 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
                   onNavigateToAgendaWithDate: _navigateToAgendaWithDate,
                 ),
                 const ProfessionalAvailabilityPage(),
-                const ProfessionalClientsPage(),
+                ClientsPage(
+                  onClientSelected: (c) => _openAgendarForClient(context, c),
+                ),
                 const ProfessionalServicesPage(),
                 const ProfessionalReportsPage(),
                 const ProfessionalSettingsPage(),

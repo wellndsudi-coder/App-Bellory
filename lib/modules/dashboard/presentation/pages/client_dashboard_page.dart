@@ -1,14 +1,18 @@
 // ALTERAÇÃO FOX LINK DASHBOARD — Refatoração UX estilo SaaS (Booksy, Fresha, Trinks)
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/core/session/tenant_session.dart';
+import 'package:bellory/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
+import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 import 'package:bellory/core/storage/acknowledged_cancellations_storage.dart';
 import 'package:bellory/core/utils/date_formatter.dart';
 import 'package:bellory/modules/dashboard/domain/entities/client_appointment_display.dart';
 import 'package:bellory/modules/dashboard/domain/usecases/stream_client_appointments_display_usecase.dart';
+import 'package:bellory/modules/dashboard/presentation/pages/client_appointment_detail_page.dart';
 import 'package:bellory/modules/scheduling/domain/entities/appointment.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/accept_reschedule_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
@@ -48,6 +52,8 @@ class ClientDashboardPage extends StatefulWidget {
 
 class _ClientDashboardPageState extends State<ClientDashboardPage> {
   final _session = GetIt.I<TenantSession>();
+  final _userRepo = GetIt.I<UserRepository>();
+  final _getTenantConfig = GetIt.I<GetTenantConfigUseCase>();
   final _streamAppointments = GetIt.I<StreamClientAppointmentsDisplayUseCase>();
   final _ackStorage = GetIt.I<AcknowledgedCancellationsStorage>();
   final _acceptReschedule = GetIt.I<AcceptRescheduleUseCase>();
@@ -56,11 +62,29 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
   final _cancelAppointment = GetIt.I<CancelAppointmentUseCase>();
 
   late Future<Set<String>> _futureAcknowledged;
+  String? _userDisplayName;
+  /// Só exibe o card "Aguardando confirmação" quando o salão usa confirmação do profissional.
+  bool? _appointmentRequiresConfirmation;
 
   @override
   void initState() {
     super.initState();
     _loadAcknowledged();
+    _loadUserDisplayName();
+    _loadTenantConfig();
+  }
+
+  Future<void> _loadTenantConfig() async {
+    final tenantId = _session.tenantId;
+    if (tenantId == null) return;
+    try {
+      final config = await _getTenantConfig(tenantId);
+      if (mounted) {
+        setState(() => _appointmentRequiresConfirmation = config.appointmentRequiresConfirmation);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _appointmentRequiresConfirmation = true);
+    }
   }
 
   @override
@@ -76,23 +100,69 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
     _futureAcknowledged = _ackStorage.getAcknowledged(uid);
   }
 
+  Future<void> _loadUserDisplayName() async {
+    final uid = _session.uid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final data = await _userRepo.getUser(uid);
+      final name = data['name'] as String?;
+      if (mounted && name != null && name.trim().isNotEmpty) {
+        setState(() => _userDisplayName = name.trim());
+      }
+    } catch (_) {}
+  }
+
   String _getUserName() {
-    return _session.email?.split('@').first ?? 'Cliente';
+    if (_userDisplayName != null && _userDisplayName!.isNotEmpty) {
+      return _userDisplayName!;
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    final name = user?.displayName;
+    if (name != null && name.isNotEmpty) return name.split(' ').first;
+    final email = _session.email ?? user?.email;
+    if (email != null && email.isNotEmpty) return email.split('@').first;
+    return 'Cliente';
+  }
+
+  void _openDetail(BuildContext context, ClientAppointmentDisplay display) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => ClientAppointmentDetailPage(display: display),
+        transitionsBuilder: (_, animation, __, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.04),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+              child: child,
+            ),
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
+    ).then((_) {
+      if (mounted) {
+        _loadAcknowledged();
+        setState(() {});
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final uid = _session.uid ?? '';
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: () async {
           _loadAcknowledged();
+          _loadUserDisplayName();
+          _loadTenantConfig();
           setState(() {});
         },
         child: FutureBuilder<Set<String>>(
           future: _futureAcknowledged,
           builder: (context, ackSnapshot) {
-            final acknowledged = ackSnapshot.data ?? {};
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
@@ -105,185 +175,150 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
                     isGreeting: true,
                   ),
                   const SizedBox(height: 16),
-                  _DashboardAppointmentCard(
+                  StreamBuilder<List<ClientAppointmentDisplay>>(
                     stream: _session.uid != null
                         ? _streamAppointments(_session.uid!)
                         : Stream.value(<ClientAppointmentDisplay>[]),
-                    acknowledgedIds: acknowledged,
-                    onAcceptAppointment: (a) async {
-                      try {
-                        await _approveAppointment(a);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Agendamento confirmado!')),
-                          );
-                          setState(() {});
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())),
-                          );
-                        }
-                      }
-                    },
-                    onRejectAppointment: (display) async {
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Recusar horário?'),
-                          content: const Text('O agendamento proposto será recusado e o horário ficará disponível.'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text('Sim, recusar', style: TextStyle(color: AppColors.error(ctx))),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm == true) {
-                        try {
-                          await _rejectAppointment(display.appointment);
-                          if (mounted) {
-                            setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Horário recusado.')),
-                            );
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(e.toString())),
-                            );
-                          }
-                        }
-                      }
-                    },
-                    onAcceptReschedule: (a) async {
-                      try {
-                        await _acceptReschedule(a);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Reagendamento confirmado!')),
-                          );
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())),
-                          );
-                        }
-                      }
-                    },
-                    onRefuseReschedule: (display) async {
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Recusar reagendamento?'),
-                          content: const Text('O agendamento será cancelado.'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text('Sim', style: TextStyle(color: AppColors.error(ctx))),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm == true) {
-                        await _cancelAppointment(display.appointment.id);
-                        await _ackStorage.acknowledge(uid, display.appointment.id);
-                        if (mounted) {
-                          _loadAcknowledged();
-                          setState(() {});
-                        }
-                      }
-                    },
-                    onAcknowledgeCancelled: (appointmentId) async {
-                      await _ackStorage.acknowledge(uid, appointmentId);
-                      if (mounted) {
-                        _loadAcknowledged();
-                        setState(() {});
-                      }
-                    },
-                    onSeeDetails: () => widget.onNavigateToPage?.call(2),
-                    onAgendar: () => widget.onNavigateToPage?.call(1),
-                    onCancelAppointment: (display) async {
-                      final statusLabel = switch (display.appointment.status) {
-                        AppointmentStatus.approved => 'Confirmado',
-                        AppointmentStatus.pending => 'Pendente',
-                        _ => display.appointment.status.name,
-                      };
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Cancelar agendamento?'),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Status: $statusLabel',
-                                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${display.serviceName} • ${AppDateFormatter.friendlyDateAndTime(display.appointment.scheduledStart)}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.mutedForeground(ctx),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                'Tem certeza que deseja cancelar este agendamento? O horário ficará disponível.',
-                              ),
-                            ],
+                    builder: (context, snap) {
+                      final all = snap.data ?? [];
+                      final now = DateTime.now();
+                      final nextApproved = all
+                          .where((d) =>
+                              d.appointment.scheduledStart.isAfter(now) &&
+                              d.appointment.status == AppointmentStatus.approved)
+                          .toList()
+                        ..sort((a, b) => a.appointment.scheduledStart.compareTo(b.appointment.scheduledStart));
+                      final waiting = all
+                          .where((d) {
+                            final a = d.appointment;
+                            if (!a.scheduledStart.isAfter(now)) return false;
+                            return a.status == AppointmentStatus.pending ||
+                                a.status == AppointmentStatus.rescheduleRequested;
+                          })
+                          .toList()
+                        ..sort((a, b) {
+                          final aRes = a.appointment.status == AppointmentStatus.rescheduleRequested;
+                          final bRes = b.appointment.status == AppointmentStatus.rescheduleRequested;
+                          if (aRes && !bRes) return -1;
+                          if (!aRes && bRes) return 1;
+                          return a.appointment.scheduledStart.compareTo(b.appointment.scheduledStart);
+                        });
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _ClientNextAppointmentSection(
+                            nextAppointments: nextApproved,
+                            onVerAgendamentos: () => widget.onNavigateToPage?.call(2),
+                            onTapAppointment: (d) => _openDetail(context, d),
                           ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('Não'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text(
-                                'Sim, cancelar',
-                                style: TextStyle(color: AppColors.error(ctx)),
-                              ),
+                          if (_appointmentRequiresConfirmation == true) ...[
+                            const SizedBox(height: 24),
+                            _ClientWaitingConfirmationCarousel(
+                              waiting: waiting,
+                            onAccept: (a) async {
+                              try {
+                                await _approveAppointment(a);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Agendamento confirmado!')),
+                                  );
+                                  setState(() {});
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.toString())),
+                                  );
+                                }
+                              }
+                            },
+                            onReject: (ClientAppointmentDisplay display) async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Recusar horário?'),
+                                  content: const Text(
+                                    'O agendamento proposto será recusado e o horário ficará disponível.',
+                                  ),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: Text('Sim, recusar', style: TextStyle(color: AppColors.error(ctx))),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                try {
+                                  await _rejectAppointment(display.appointment);
+                                  if (mounted) {
+                                    setState(() {});
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Horário recusado.')),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString())),
+                                    );
+                                  }
+                                }
+                              }
+                            },
+                            onAcceptReschedule: (a) async {
+                              try {
+                                await _acceptReschedule(a);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Reagendamento confirmado!')),
+                                  );
+                                  setState(() {});
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.toString())),
+                                  );
+                                }
+                              }
+                            },
+                            onRefuseReschedule: (ClientAppointmentDisplay display) async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Recusar reagendamento?'),
+                                  content: const Text('O agendamento será cancelado.'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Voltar')),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: Text('Sim', style: TextStyle(color: AppColors.error(ctx))),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                await _cancelAppointment(display.appointment.id);
+                                if (mounted) {
+                                  _loadAcknowledged();
+                                  setState(() {});
+                                }
+                              }
+                            },
+                            onTapDetail: (ClientAppointmentDisplay d) => _openDetail(context, d),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 16),
+                          AppButton(
+                            text: '+ Agendar horário',
+                            onPressed: () => widget.onNavigateToPage?.call(1),
+                          ),
+                        ],
                       );
-                      if (confirm == true) {
-                        try {
-                          await _cancelAppointment(display.appointment.id);
-                          await _ackStorage.acknowledge(uid, display.appointment.id);
-                          if (mounted) {
-                            _loadAcknowledged();
-                            setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Agendamento cancelado. Horário liberado.')),
-                            );
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(e.toString())),
-                            );
-                          }
-                        }
-                      }
                     },
                   ),
-                      const SizedBox(height: 16),
-                      AppButton(
-                        text: '+ Agendar horário',
-                        onPressed: () => widget.onNavigateToPage?.call(1),
-                      ),
                   const SizedBox(height: 16),
                   // FOX LINK BOOKING INTELLIGENCE: Primeiro horário disponível
                       FirstAvailableSlotCard(
@@ -345,11 +380,635 @@ class _CardCarousel extends StatelessWidget {
   }
 }
 
+/// Seção "Próximos agendamentos" em carrossel (deslizar para o lado), igual a Aguardando confirmação.
+class _ClientNextAppointmentSection extends StatefulWidget {
+  final List<ClientAppointmentDisplay> nextAppointments;
+  final VoidCallback? onVerAgendamentos;
+  final void Function(ClientAppointmentDisplay display)? onTapAppointment;
+
+  const _ClientNextAppointmentSection({
+    required this.nextAppointments,
+    this.onVerAgendamentos,
+    this.onTapAppointment,
+  });
+
+  @override
+  State<_ClientNextAppointmentSection> createState() =>
+      _ClientNextAppointmentSectionState();
+}
+
+class _ClientNextAppointmentSectionState extends State<_ClientNextAppointmentSection> {
+  final _pageController = PageController();
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appointments = widget.nextAppointments;
+    final hasMultiple = appointments.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 40,
+                child: hasMultiple
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_back_ios, size: 20),
+                        onPressed: () {
+                          _pageController.previousPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      )
+                    : const SizedBox(width: 40),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Próximos agendamentos',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 40,
+                child: hasMultiple
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_forward_ios, size: 20),
+                        onPressed: () {
+                          _pageController.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      )
+                    : const SizedBox(width: 40),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 150,
+          child: appointments.isEmpty
+              ? _ClientEmptyNextCard(onVerAgendamentos: widget.onVerAgendamentos ?? () {})
+              : PageView.builder(
+                  controller: _pageController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: appointments.length,
+                  itemBuilder: (context, index) {
+                    final d = appointments[index];
+                    return _ClientNextAppointmentCard(
+                      display: d,
+                      onTap: widget.onTapAppointment != null
+                          ? () => widget.onTapAppointment!(d)
+                          : null,
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ClientEmptyNextCard extends StatelessWidget {
+  final VoidCallback onVerAgendamentos;
+
+  const _ClientEmptyNextCard({required this.onVerAgendamentos});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryColor = AppColors.primary(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: primaryColor.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.event_available_outlined,
+              size: 32,
+              color: AppColors.mutedForeground(context),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Nenhum horário agendado',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.mutedForeground(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: onVerAgendamentos,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Ver meus agendamentos',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: primaryColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClientNextAppointmentCard extends StatelessWidget {
+  final ClientAppointmentDisplay display;
+  final VoidCallback? onTap;
+
+  const _ClientNextAppointmentCard({
+    required this.display,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = AppColors.primary(context);
+    final a = display.appointment;
+    final dateStr = DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(a.scheduledStart);
+    final timeStr = DateFormat('HH:mm', 'pt_BR').format(a.scheduledStart);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: primary.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined, color: primary, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Próximo agendamento',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Confirmado',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                display.serviceName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                display.professionalName,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.mutedForeground(context),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$dateStr • $timeStr',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.mutedForeground(context),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carrossel "Aguardando confirmação" no estilo de "Agendamentos para confirmar" do profissional.
+class _ClientWaitingConfirmationCarousel extends StatefulWidget {
+  final List<ClientAppointmentDisplay> waiting;
+  final void Function(Appointment a)? onAccept;
+  final void Function(ClientAppointmentDisplay display)? onReject;
+  final void Function(Appointment a)? onAcceptReschedule;
+  final void Function(ClientAppointmentDisplay display)? onRefuseReschedule;
+  final void Function(ClientAppointmentDisplay display)? onTapDetail;
+
+  const _ClientWaitingConfirmationCarousel({
+    required this.waiting,
+    this.onAccept,
+    this.onReject,
+    this.onAcceptReschedule,
+    this.onRefuseReschedule,
+    this.onTapDetail,
+  });
+
+  @override
+  State<_ClientWaitingConfirmationCarousel> createState() =>
+      _ClientWaitingConfirmationCarouselState();
+}
+
+class _ClientWaitingConfirmationCarouselState
+    extends State<_ClientWaitingConfirmationCarousel> {
+  final _pageController = PageController();
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appointments = widget.waiting;
+    final hasMultiple = appointments.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 40,
+                child: hasMultiple
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_back_ios, size: 20),
+                        onPressed: () {
+                          _pageController.previousPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      )
+                    : const SizedBox(width: 40),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Aguardando confirmação',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 40,
+                child: hasMultiple
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_forward_ios, size: 20),
+                        onPressed: () {
+                          _pageController.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      )
+                    : const SizedBox(width: 40),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 180,
+          child: appointments.isEmpty
+              ? _ClientEmptyWaitingCard()
+              : PageView.builder(
+                  controller: _pageController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: appointments.length,
+                  itemBuilder: (context, index) {
+                    final d = appointments[index];
+                    return _ClientWaitingCard(
+                      display: d,
+                      onAccept: d.appointment.initiatedBy == 'professional' && widget.onAccept != null
+                          ? () => widget.onAccept!(d.appointment)
+                          : null,
+                      onReject: d.appointment.initiatedBy == 'professional' && widget.onReject != null
+                          ? () => widget.onReject!(d)
+                          : null,
+                      onAcceptReschedule: d.appointment.status == AppointmentStatus.rescheduleRequested &&
+                              widget.onAcceptReschedule != null
+                          ? () => widget.onAcceptReschedule!(d.appointment)
+                          : null,
+                      onRefuseReschedule: d.appointment.status == AppointmentStatus.rescheduleRequested &&
+                              widget.onRefuseReschedule != null
+                          ? () => widget.onRefuseReschedule!(d)
+                          : null,
+                      onTap: widget.onTapDetail != null ? () => widget.onTapDetail!(d) : null,
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ClientEmptyWaitingCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final warning = AppColors.warning(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: warning.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: warning.withValues(alpha: 0.2)),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.schedule, size: 32, color: AppColors.mutedForeground(context)),
+            const SizedBox(height: 8),
+            Text(
+              'Nenhum agendamento aguardando confirmação',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.mutedForeground(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ClientWaitingCard extends StatelessWidget {
+  final ClientAppointmentDisplay display;
+  final VoidCallback? onAccept;
+  final VoidCallback? onReject;
+  final VoidCallback? onAcceptReschedule;
+  final VoidCallback? onRefuseReschedule;
+  final VoidCallback? onTap;
+
+  const _ClientWaitingCard({
+    required this.display,
+    this.onAccept,
+    this.onReject,
+    this.onAcceptReschedule,
+    this.onRefuseReschedule,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final warning = AppColors.warning(context);
+    final a = display.appointment;
+    final dateStr = DateFormat("EEEE, d 'de' MMMM", 'pt_BR').format(a.scheduledStart);
+    final timeStr = DateFormat('HH:mm', 'pt_BR').format(a.scheduledStart);
+    final isReschedule = a.status == AppointmentStatus.rescheduleRequested;
+    final showAcceptReject = (onAccept != null && onReject != null) || (onAcceptReschedule != null && onRefuseReschedule != null);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        decoration: BoxDecoration(
+          color: warning.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.schedule, color: warning, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        isReschedule ? 'Reagendamento' : 'Pendente',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: warning,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: warning.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Aguardando',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  display.serviceName,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$dateStr $timeStr',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.mutedForeground(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (showAcceptReject) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (onAccept != null && onReject != null) ...[
+                        _ClientChipButton(
+                          label: 'Aceitar',
+                          onTap: onAccept!,
+                          color: AppColors.success(context),
+                        ),
+                        const SizedBox(width: 8),
+                        _ClientChipButton(
+                          label: 'Recusar',
+                          onTap: onReject!,
+                          color: AppColors.error(context),
+                        ),
+                      ] else if (onAcceptReschedule != null && onRefuseReschedule != null) ...[
+                        _ClientChipButton(
+                          label: 'Aceitar',
+                          onTap: onAcceptReschedule!,
+                          color: AppColors.success(context),
+                        ),
+                        const SizedBox(width: 8),
+                        _ClientChipButton(
+                          label: 'Recusar',
+                          onTap: onRefuseReschedule!,
+                          color: AppColors.error(context),
+                        ),
+                      ],
+                    ],
+                  ),
+                ] else ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Aguardando confirmação do profissional',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.mutedForeground(context),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClientChipButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  const _ClientChipButton({
+    required this.label,
+    required this.onTap,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color, width: 2),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DashboardAppointmentCard extends StatelessWidget {
   final Stream<List<ClientAppointmentDisplay>> stream;
   final Set<String> acknowledgedIds;
-  final void Function(Appointment a) onAcceptAppointment;
-  final void Function(ClientAppointmentDisplay display) onRejectAppointment;
+  final void Function(Appointment a)? onAcceptAppointment;
+  final void Function(ClientAppointmentDisplay display)? onRejectAppointment;
   final void Function(Appointment a) onAcceptReschedule;
   final void Function(ClientAppointmentDisplay display) onRefuseReschedule;
   final void Function(String appointmentId) onAcknowledgeCancelled;
@@ -360,8 +1019,8 @@ class _DashboardAppointmentCard extends StatelessWidget {
   const _DashboardAppointmentCard({
     required this.stream,
     required this.acknowledgedIds,
-    required this.onAcceptAppointment,
-    required this.onRejectAppointment,
+    this.onAcceptAppointment,
+    this.onRejectAppointment,
     required this.onAcceptReschedule,
     required this.onRefuseReschedule,
     required this.onAcknowledgeCancelled,
@@ -445,11 +1104,16 @@ class _DashboardAppointmentCard extends StatelessWidget {
         }
         if (cardType == DashboardCardType.pendingConfirmation && cardDisplay != null) {
           final d = cardDisplay;
+          final isProfessionalProposed = d.appointment.initiatedBy == 'professional';
           return _CardCarousel(
             child: _PendingConfirmationCard(
               display: d,
-              onAccept: () => onAcceptAppointment(d.appointment),
-              onReject: () => onRejectAppointment(d),
+              onAccept: isProfessionalProposed && onAcceptAppointment != null
+                  ? () => onAcceptAppointment!(d.appointment)
+                  : null,
+              onReject: isProfessionalProposed && onRejectAppointment != null
+                  ? () => onRejectAppointment!(d)
+                  : null,
               onSeeDetails: onSeeDetails,
             ),
           );
@@ -571,14 +1235,14 @@ class _RescheduleRequestedCard extends StatelessWidget {
 
 class _PendingConfirmationCard extends StatelessWidget {
   final ClientAppointmentDisplay display;
-  final VoidCallback onAccept;
-  final VoidCallback onReject;
+  final VoidCallback? onAccept;
+  final VoidCallback? onReject;
   final VoidCallback? onSeeDetails;
 
   const _PendingConfirmationCard({
     required this.display,
-    required this.onAccept,
-    required this.onReject,
+    this.onAccept,
+    this.onReject,
     this.onSeeDetails,
   });
 
@@ -635,7 +1299,7 @@ class _PendingConfirmationCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              if (wasProposedByProfessional) ...[
+              if (wasProposedByProfessional && onAccept != null && onReject != null) ...[
                 FilledButton(
                   onPressed: onAccept,
                   child: const Text('Aceitar'),

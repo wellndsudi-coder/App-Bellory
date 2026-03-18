@@ -1,4 +1,4 @@
-﻿import 'package:bellory/core/auth/auth_api.dart';
+import 'package:bellory/core/auth/auth_api.dart';
 import 'package:bellory/core/auth/auth_state.dart';
 import 'package:bellory/core/auth/token_manager.dart';
 import 'package:bellory/core/session/tenant_session.dart';
@@ -86,6 +86,23 @@ class SessionManager {
         final prof = await _professionalRemote.getProfessionalByUid(user.uid);
         if (prof?['id'] != null) {
           _tenantSession.setProfessionalId(prof!['id'] as String);
+        }
+      }
+
+      // Dono/admin sem role "professional" mas cadastrado na lista (mesmo e-mail)
+      if (_tenantSession.professionalId == null &&
+          (roles.contains('owner') || roles.contains('admin'))) {
+        final email = user.email ?? userData['email'] as String? ?? '';
+        if (email.isNotEmpty) {
+          final profId =
+              await _professionalRemote.linkUidToProfessionalByEmailInTenant(
+            tenantId: tenantId,
+            email: email,
+            uid: user.uid,
+          );
+          if (profId != null) {
+            _tenantSession.setProfessionalId(profId);
+          }
         }
       }
 

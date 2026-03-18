@@ -7,17 +7,64 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Convites pendentes: usuário autenticado só pode ler/deletar o documento do próprio e-mail.
-    // Usado no fluxo "Criar conta" após o registro no Firebase Auth.
+    // Dono/admin do salão (documento users do requester).
+    function _salonOwnerOrAdmin() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return me != null && me.data != null
+        && (me.data.get('role', '') == 'owner' || me.data.get('role', '') == 'admin');
+    }
+
+    // Convites pendentes (profissional): convidado lê/deleta o próprio e-mail;
+    // dono/admin do salão pode ler (checar duplicata), criar e deletar convites do seu tenantId.
     match /users_pending/{email} {
-      allow get, delete: if request.auth != null && request.auth.token.email == email;
-      allow create: if false; // Apenas backend/admin cria convites
+      allow read: if request.auth != null && (
+        request.auth.token.email == email
+        || (!exists(/databases/$(database)/documents/users_pending/$(email)) && _salonOwnerOrAdmin())
+        || (exists(/databases/$(database)/documents/users_pending/$(email))
+            && resource.data.get('tenantId', null) != null
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenantId == resource.data.tenantId
+            && _salonOwnerOrAdmin())
+      );
+      allow create: if request.auth != null
+        && _salonOwnerOrAdmin()
+        && request.resource.data.keys().hasAll(['tenantId', 'role', 'name'])
+        && request.resource.data.role == 'professional'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenantId == request.resource.data.tenantId;
+      allow update: if false;
+      allow delete: if request.auth != null && (
+        request.auth.token.email == email
+        || (exists(/databases/$(database)/documents/users_pending/$(email))
+            && resource.data.get('tenantId', null) != null
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenantId == resource.data.tenantId
+            && _salonOwnerOrAdmin())
+      );
     }
 
     // Perfil do usuário: cada um só escreve no próprio documento (uid).
+    // Leitura: próprio documento ou outro usuário do mesmo tenant.
+    // Para queries (ex.: listar clientes por tenantId), usamos resource.data.tenantId e um único get()
+    // do documento do requester, para evitar PERMISSION_DENIED em list/query.
     match /users/{userId} {
-      allow read, create, update: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null
+        && (request.auth.uid == userId
+            || _sameTenantRead(request.auth.uid));
+      allow create, update: if request.auth != null && request.auth.uid == userId;
       allow delete: if false;
+    }
+
+    // Para leitura em query: compara tenantId do documento (resource) com o do requester (1 get apenas).
+    function _sameTenantRead(requesterUid) {
+      let meDoc = get(/databases/$(database)/documents/users/$(requesterUid));
+      return meDoc != null && meDoc.data != null
+          && meDoc.data.get('tenantId', null) != null
+          && resource.data.get('tenantId', null) != null
+          && meDoc.data.tenantId == resource.data.tenantId;
+    }
+
+    // Configuração da plataforma (raiz): branding, versão do app (atualização automática).
+    match /platform_config/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
 
     // Planos (raiz): usado por subscription/plan_limits e master (ex.: plans/trial).
@@ -82,6 +129,12 @@ service cloud.firestore {
     // Qualquer outra subcoleção sob o tenant (fallback).
     match /tenants/{tenantId}/{path=**} {
       allow read, write: if request.auth != null;
+    }
+
+    // Collection group "professionals": necessário para a página Master (contagem por tenant).
+    match /{path=**}/professionals/{professionalId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
     }
   }
 }

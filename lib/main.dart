@@ -11,6 +11,7 @@ import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/platform_branding/platform_branding_service.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
 import 'package:bellory/core/routes/app_router.dart';
+import 'package:bellory/core/update/app_update_check_service.dart';
 import 'package:bellory/core/constants/app_check_constants.dart';
 import 'package:bellory/core/utils/app_check_web_stub.dart'
     if (dart.library.html) 'package:bellory/core/utils/app_check_web_web.dart'
@@ -126,9 +127,18 @@ void main() async {
 
   await getIt<PlatformBrandingService>().load();
 
-  final router = createAppRouter();
+  final navigatorKey = GlobalKey<NavigatorState>();
+  final router = createAppRouter(navigatorKey: navigatorKey);
   _setupFcmNotificationTapHandler(router);
   runApp(BelloryApp(router: router));
+
+  // Verificação automática de atualização (após primeira frame).
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final context = navigatorKey.currentContext;
+    if (context != null) {
+      checkForUpdate(context);
+    }
+  });
 }
 
 class BelloryApp extends StatelessWidget {
