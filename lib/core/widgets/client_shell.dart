@@ -7,7 +7,7 @@ import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
 import 'package:bellory/injection/injection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/client_appointments_page.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/client_dashboard_page.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/client_favorites_page.dart';
@@ -92,7 +92,7 @@ class _ClientShellState extends State<ClientShell> {
     }
     final uid = _session.uid;
     if (uid != null) {
-      getIt<FcmTokenService>().registerToken(uid);
+      getIt<UserPushIntegration>().onSignedIn(uid);
     }
     if (mounted) setState(() {});
   }

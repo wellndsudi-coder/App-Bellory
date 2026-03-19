@@ -28,6 +28,7 @@ import '../widgets/time_grid.dart';
 import '../widgets/schedule_summary.dart';
 import '../widgets/schedule_loading_skeleton.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
+import 'package:bellory/core/notifications/appointment_local_reminders_refresh.dart';
 
 class CreateAppointmentPage extends StatefulWidget {
   final DateTime? initialDate;
@@ -232,6 +233,7 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
       );
 
       await _createUseCase(appointment);
+      await refreshLocalAppointmentRemindersAfterChange();
 
       if (mounted) {
         final serviceName = baseService.name.value;
@@ -346,6 +348,7 @@ class _CreateAppointmentPageState extends State<CreateAppointmentPage> {
         initiatedBy: 'client',
       );
       await _createUseCase(appointment);
+      await refreshLocalAppointmentRemindersAfterChange();
       if (mounted) {
         final serviceName = baseService.name.value;
         final profName = _getProfessionalName(profId) ?? 'Profissional';

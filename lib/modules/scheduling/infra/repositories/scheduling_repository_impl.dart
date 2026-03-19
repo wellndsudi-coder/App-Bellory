@@ -1,15 +1,19 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:bellory/core/database/tenant_firestore.dart';
 
 import '../../domain/entities/appointment.dart';
 import '../../domain/repositories/scheduling_repository.dart';
+import '../../domain/services/scheduling_notification_relay.dart';
 import '../models/appointment_model.dart';
 
 class SchedulingRepositoryImpl implements SchedulingRepository {
-
   final TenantFirestore firestore;
+  final SchedulingNotificationRelay _relay;
 
-  SchedulingRepositoryImpl(this.firestore);
+  SchedulingRepositoryImpl(
+    this.firestore, {
+    SchedulingNotificationRelay? relay,
+  }) : _relay = relay ?? NoOpSchedulingNotificationRelay();
 
   // ==========================================================
   // 🔹 Obter por ID
@@ -35,6 +39,12 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
         .collection('appointments')
         .doc(model.id)
         .set(model.toMap());
+
+    if (appointment.status == AppointmentStatus.pending) {
+      await _relay.notify('created_pending', model.id);
+    } else if (appointment.status == AppointmentStatus.approved) {
+      await _relay.notify('created_approved', model.id);
+    }
   }
 
   // ==========================================================
@@ -45,12 +55,17 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
       String appointmentId,
       AppointmentStatus status,
       ) async {
+    final before = await getById(appointmentId);
     await firestore
         .collection('appointments')
         .doc(appointmentId)
         .update({
       'status': status.name,
     });
+    if (status == AppointmentStatus.approved &&
+        before?.status == AppointmentStatus.pending) {
+      await _relay.notify('pending_accepted', appointmentId);
+    }
   }
 
   // ==========================================================
@@ -299,6 +314,7 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
       'status': AppointmentStatus.cancelled.name,
       'cancelledAt': DateTime.now(),
     });
+    await _relay.notify('cancelled', appointmentId);
   }
 
   // ==========================================================
@@ -320,7 +336,7 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
       data['rescheduleMessage'] = message.trim();
     }
     await firestore.collection('appointments').doc(appointmentId).update(data);
-    // Cliente é notificado via Cloud Function quando status muda para rescheduleRequested
+    await _relay.notify('reschedule_requested', appointmentId);
   }
 
   // ==========================================================
@@ -344,6 +360,7 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
       'proposedEnd': null,
       'rescheduleMessage': null,
     });
+    await _relay.notify('reschedule_accepted', appointmentId);
   }
 
   // ==========================================================
@@ -355,12 +372,16 @@ class SchedulingRepositoryImpl implements SchedulingRepository {
     required DateTime newStart,
     required DateTime newEnd,
   }) async {
+    final before = await getById(appointmentId);
     final durationMinutes = newEnd.difference(newStart).inMinutes;
     await firestore.collection('appointments').doc(appointmentId).update({
       'scheduledStart': newStart,
       'scheduledEnd': newEnd,
       'finalDuration': durationMinutes,
     });
+    if (before?.status == AppointmentStatus.approved) {
+      await _relay.notify('time_changed_approved', appointmentId);
+    }
   }
 
   // ==========================================================

@@ -17,6 +17,8 @@ import 'package:bellory/modules/availability/domain/usecases/get_professional_av
 import 'package:bellory/modules/availability/domain/entities/availability.dart';
 import 'package:bellory/modules/tenant/domain/entities/tenant_config.dart';
 import 'package:bellory/modules/tenant/domain/usecases/get_tenant_config_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_monthly_agenda_stats_usecase.dart'
+    show GetMonthlyAgendaStatsUseCase;
 
 class MultiProfessionalAgendaPage extends StatefulWidget {
   final bool isActive;
@@ -39,6 +41,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
   final _professionalRepo = GetIt.I<ProfessionalRemoteDataSource>();
   final _getTenantConfig = GetIt.I<GetTenantConfigUseCase>();
   final _schedulingRepo = GetIt.I<SchedulingRepository>();
+  final _getMonthlyStatsUseCase = GetIt.I<GetMonthlyAgendaStatsUseCase>();
 
   DateTime selectedDate = DateTime.now();
   List<Map<String, dynamic>> professionals = [];
@@ -46,6 +49,8 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
   Map<String, List<ManualBlock>> manualBlocksByProfessional = {};
   Map<String, Availability?> availabilityByProfessional = {};
   bool loading = true;
+  bool _loadingMonthlyStats = false;
+  Map<DateTime, int> _monthlyAppointmentCounts = {};
   /// 0 = Dia, 1 = Semana, 2 = Mês (igual agenda profissional)
   int _viewMode = 0;
   /// null = Multiprofissional (todos), não-null = 1 profissional
@@ -140,6 +145,45 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
     }
   }
 
+  Future<void> _loadMonthlyStats() async {
+    if (_loadingMonthlyStats) return;
+    final year = selectedDate.year;
+    final month = selectedDate.month;
+
+    final ids = _selectedProfessionalId != null
+        ? <String>[_selectedProfessionalId!]
+        : professionals
+            .map((p) => p['id'] as String?)
+            .whereType<String>()
+            .toList();
+
+    if (ids.isEmpty) return;
+
+    setState(() => _loadingMonthlyStats = true);
+    try {
+      final counts = <DateTime, int>{};
+      for (final id in ids) {
+        final stats = await _getMonthlyStatsUseCase(
+          professionalId: id,
+          year: year,
+          month: month,
+        );
+        stats.forEach((date, s) {
+          final dateOnly = DateTime(date.year, date.month, date.day);
+          counts[dateOnly] = (counts[dateOnly] ?? 0) + s.appointmentCount;
+        });
+      }
+
+      if (mounted) {
+        setState(() => _monthlyAppointmentCounts = counts);
+      }
+    } catch (_) {
+      // Falha ao carregar estatísticas do mês -> não quebra a agenda.
+    } finally {
+      if (mounted) setState(() => _loadingMonthlyStats = false);
+    }
+  }
+
   DateTime _weekStart(DateTime date) {
     final daysSinceSunday = date.weekday == 7 ? 0 : date.weekday;
     return date.subtract(Duration(days: daysSinceSunday));
@@ -160,6 +204,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
       final d = selectedDate;
       selectedDate = DateTime(d.year, d.month - 1, d.day.clamp(1, 28));
     });
+    _loadMonthlyStats();
     _load();
   }
 
@@ -168,6 +213,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
       final d = selectedDate;
       selectedDate = DateTime(d.year, d.month + 1, d.day.clamp(1, 28));
     });
+    _loadMonthlyStats();
     _load();
   }
 
@@ -312,7 +358,10 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                       child: _OneProfessionalChip(
                         professionals: professionals,
                         selectedId: _selectedProfessionalId,
-                        onSelected: (id) => setState(() => _selectedProfessionalId = id),
+                        onSelected: (id) {
+                          setState(() => _selectedProfessionalId = id);
+                          if (_viewMode == 2) _loadMonthlyStats();
+                        },
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -320,7 +369,10 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                       child: _ViewChip(
                         label: 'Multiprofissional',
                         selected: _selectedProfessionalId == null,
-                        onTap: () => setState(() => _selectedProfessionalId = null),
+                        onTap: () {
+                          setState(() => _selectedProfessionalId = null);
+                          if (_viewMode == 2) _loadMonthlyStats();
+                        },
                       ),
                     ),
                   ],
@@ -356,7 +408,10 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                       child: _ViewChip(
                         label: 'Mês',
                         selected: _viewMode == 2,
-                        onTap: () => setState(() => _viewMode = 2),
+                        onTap: () {
+                          setState(() => _viewMode = 2);
+                          _loadMonthlyStats();
+                        },
                       ),
                     ),
                   ],
@@ -387,6 +442,7 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                         );
                         if (picked != null && mounted) {
                           setState(() => selectedDate = picked);
+                          if (_viewMode == 2) _loadMonthlyStats();
                           _load();
                         }
                       },
@@ -493,17 +549,38 @@ class _MultiProfessionalAgendaPageState extends State<MultiProfessionalAgendaPag
                     border: isToday ? Border.all(color: AppColors.primary(context), width: 2) : null,
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    day.day.toString(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.card(context)
-                          : isCurrentMonth
-                              ? AppColors.textPrimary(context)
-                              : AppColors.mutedForeground(context),
-                    ),
+                  child: Builder(
+                    builder: (_) {
+                      final dateOnly = DateTime(day.year, day.month, day.day);
+                      final count = _monthlyAppointmentCounts[dateOnly] ?? 0;
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            day.day.toString(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              color: isSelected
+                                  ? AppColors.card(context)
+                                  : isCurrentMonth
+                                      ? AppColors.textPrimary(context)
+                                      : AppColors.mutedForeground(context),
+                            ),
+                          ),
+                          if (count > 0)
+                            Text(
+                              '$count agend.',
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: isSelected
+                                    ? AppColors.card(context)
+                                    : AppColors.mutedForeground(context),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               );

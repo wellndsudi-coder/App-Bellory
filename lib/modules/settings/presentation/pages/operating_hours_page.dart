@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/injection/injection.dart';
@@ -32,6 +32,7 @@ class _OperatingHoursPageState extends State<OperatingHoursPage> {
 
   bool _loading = false;
   OpeningHoursMap _openingHours = {};
+  bool _appointmentRequiresConfirmation = true;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _OperatingHoursPageState extends State<OperatingHoursPage> {
       if (!mounted) return;
       setState(() {
         _openingHours = Map.from(config.openingHours);
+        _appointmentRequiresConfirmation = config.appointmentRequiresConfirmation;
         _loading = false;
       });
     } catch (_) {
@@ -91,7 +93,7 @@ class _OperatingHoursPageState extends State<OperatingHoursPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Horário de funcionamento')),
+      appBar: AppBar(title: const Text('Horário e agendamentos')),
       body: _loading && _openingHours.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -99,6 +101,84 @@ class _OperatingHoursPageState extends State<OperatingHoursPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.card(context),
+                      borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+                      border: Border.all(color: AppColors.border(context)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Agendamentos pelos clientes',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _appointmentRequiresConfirmation
+                              ? 'Com confirmação: o profissional aceita cada agendamento.'
+                              : 'Automático: o horário fica confirmado na hora da reserva.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.mutedForeground(context),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Requer confirmação do profissional',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                            Switch(
+                              value: _appointmentRequiresConfirmation,
+                              onChanged: _loading
+                                  ? null
+                                  : (value) async {
+                                      if (_session.tenantId == null) return;
+                                      setState(() => _appointmentRequiresConfirmation = value);
+                                      try {
+                                        await _tenantRemote.updateTenantConfig(
+                                          tenantId: _session.tenantId!,
+                                          appointmentRequiresConfirmation: value,
+                                        );
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                value
+                                                    ? 'Agendamentos passam a requerer confirmação'
+                                                    : 'Agendamentos automáticos ao marcar',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          setState(() =>
+                                              _appointmentRequiresConfirmation = !value);
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text('Erro: $e')),
+                                          );
+                                        }
+                                      }
+                                    },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(

@@ -6,7 +6,7 @@ import 'package:bellory/core/layout/app_layout.dart';
 import 'package:bellory/core/layout/app_sidebar.dart';
 import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
-import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
 import 'package:bellory/core/storage/owner_notifications_preference.dart';
 import 'package:bellory/injection/injection.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/professional_dashboard.dart';
@@ -60,7 +60,7 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     if (!enabled) return;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
-      getIt<FcmTokenService>().registerToken(uid);
+      getIt<UserPushIntegration>().onSignedIn(uid);
     }
   }
 

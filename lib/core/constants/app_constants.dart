@@ -11,4 +11,8 @@ class AppConstants {
   static const String roleOwner = 'owner';
   static const String roleProfessional = 'professional';
   static const String roleClient = 'client';
+
+  /// URL do relay de notificações (ex.: https://bellory-relay.onrender.com).
+  /// Vazio = não chama relay (use Cloud Functions ou nada).
+  static const String notificationRelayBaseUrl = '';
 }

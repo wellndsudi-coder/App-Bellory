@@ -16,7 +16,10 @@ import 'package:bellory/core/auth/infra/auth_api_impl.dart';
 import 'package:bellory/features/login/domain/remember_me_preference.dart';
 import 'package:bellory/features/login/domain/login_use_case.dart';
 import 'package:bellory/core/database/tenant_firestore.dart';
+import 'package:bellory/core/constants/app_constants.dart';
 import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
+import 'package:bellory/core/notifications/local_appointment_notifications_service.dart';
 import 'package:bellory/core/storage/acknowledged_cancellations_storage.dart';
 import 'package:bellory/core/storage/client_history_hidden_storage.dart';
 import 'package:bellory/core/storage/client_notifications_preference.dart';
@@ -83,6 +86,8 @@ import 'package:bellory/modules/availability/domain/usecases/get_monthly_availab
 import 'package:bellory/modules/scheduling/domain/repositories/scheduling_repository.dart';
 import 'package:bellory/modules/scheduling/domain/repositories/manual_block_repository.dart';
 import 'package:bellory/modules/scheduling/infra/repositories/scheduling_repository_impl.dart';
+import 'package:bellory/modules/scheduling/domain/services/scheduling_notification_relay.dart';
+import 'package:bellory/modules/scheduling/infra/services/scheduling_notification_relay_http.dart';
 import 'package:bellory/modules/scheduling/infra/repositories/manual_block_repository_impl.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/create_appointment_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/approve_appointment_usecase.dart';
@@ -95,8 +100,10 @@ import 'package:bellory/modules/scheduling/domain/usecases/get_available_slots_u
 import 'package:bellory/modules/scheduling/domain/usecases/get_client_appointments_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart';
 import 'package:bellory/modules/users/domain/usecases/get_clients_by_tenant_usecase.dart';
+import 'package:bellory/modules/users/domain/usecases/create_client_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_manual_blocks_by_period_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_monthly_agenda_stats_usecase.dart';
+import 'package:bellory/modules/scheduling/domain/usecases/get_upcoming_appointments_for_notifications_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/save_manual_block_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/delete_manual_block_usecase.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/update_appointment_time_usecase.dart';
@@ -202,6 +209,9 @@ Future<void> setupInjection() async {
   );
 
   getIt.registerLazySingleton<FcmTokenService>(() => FcmTokenService());
+  getIt.registerLazySingleton<UserPushIntegration>(
+    () => UserPushIntegration(fcmTokenService: getIt<FcmTokenService>()),
+  );
 
   /// ===============================================================
   /// CORE AUTH (Token / Session)
@@ -237,6 +247,7 @@ Future<void> setupInjection() async {
       userRemote: getIt<UserRemoteDataSource>(),
       tenantRemote: getIt<TenantRemoteDataSource>(),
       professionalRemote: getIt<ProfessionalRemoteDataSource>(),
+      userPushIntegration: getIt<UserPushIntegration>(),
     ),
   );
   dio.interceptors.add(
@@ -439,9 +450,18 @@ Future<void> setupInjection() async {
   /// SCHEDULING
   /// ===============================================================
 
+  getIt.registerLazySingleton<SchedulingNotificationRelay>(() {
+    final url = AppConstants.notificationRelayBaseUrl.trim();
+    if (url.isEmpty) {
+      return NoOpSchedulingNotificationRelay();
+    }
+    return SchedulingNotificationRelayHttp(session: getIt<TenantSession>());
+  });
+
   getIt.registerLazySingleton<SchedulingRepository>(
-        () => SchedulingRepositoryImpl(
+    () => SchedulingRepositoryImpl(
       getIt<TenantFirestore>(),
+      relay: getIt<SchedulingNotificationRelay>(),
     ),
   );
 
@@ -520,6 +540,10 @@ Future<void> setupInjection() async {
     () => GetClientsByTenantUseCase(getIt<UserRepository>()),
   );
 
+  getIt.registerLazySingleton<CreateClientUseCase>(
+    () => CreateClientUseCase(getIt<UserRepository>()),
+  );
+
   getIt.registerLazySingleton<GetClientAppointmentsUseCase>(
         () => GetClientAppointmentsUseCase(getIt<SchedulingRepository>()),
   );
@@ -551,6 +575,19 @@ Future<void> setupInjection() async {
       availabilityRepository: getIt<AvailabilityRepository>(),
       schedulingRepository: getIt<SchedulingRepository>(),
       manualBlockRepository: getIt<ManualBlockRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetUpcomingAppointmentsForNotificationsUseCase>(
+    () => GetUpcomingAppointmentsForNotificationsUseCase(
+      getIt<SchedulingRepository>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<LocalAppointmentNotificationsService>(
+    () => LocalAppointmentNotificationsService(
+      prefs: getIt<SharedPreferences>(),
+      getUpcoming: getIt<GetUpcomingAppointmentsForNotificationsUseCase>(),
     ),
   );
 

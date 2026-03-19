@@ -6,7 +6,7 @@ import 'package:bellory/core/layout/app_layout.dart';
 import 'package:bellory/core/white_label/white_label_service.dart';
 import 'package:bellory/core/layout/app_sidebar.dart';
 import 'package:bellory/core/session/tenant_session.dart';
-import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
 import 'package:bellory/core/storage/owner_notifications_preference.dart';
 import 'package:bellory/injection/injection.dart';
 import 'package:bellory/modules/dashboard/presentation/pages/admin_dashboard.dart';
@@ -21,7 +21,12 @@ import 'package:bellory/modules/reports/presentation/pages/reports_page.dart';
 import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 
 class AdminShell extends StatefulWidget {
-  const AdminShell({super.key});
+  const AdminShell({
+    super.key,
+    this.initialPageIndex = 0,
+  });
+
+  final int initialPageIndex;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -34,7 +39,7 @@ class _AdminShellState extends State<AdminShell> {
   final _userRepo = getIt<UserRepository>();
   final _dashboardRefreshTrigger = ValueNotifier(0);
 
-  int _currentPageIndex = 0;
+  late int _currentPageIndex;
   String? _userDisplayName;
 
   @override
@@ -46,6 +51,7 @@ class _AdminShellState extends State<AdminShell> {
   @override
   void initState() {
     super.initState();
+    _currentPageIndex = widget.initialPageIndex.clamp(0, 7);
     _session.setActiveMode('admin');
     _ensureSessionAndLoadWhiteLabel();
     _registerFcmIfEnabled();
@@ -81,7 +87,7 @@ class _AdminShellState extends State<AdminShell> {
     if (!enabled) return;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
-      getIt<FcmTokenService>().registerToken(uid);
+      getIt<UserPushIntegration>().onSignedIn(uid);
     }
   }
 

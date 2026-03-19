@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 import 'package:bellory/core/auth/session_manager.dart';
@@ -8,6 +9,7 @@ import 'package:bellory/core/session/tenant_session.dart';
 import 'package:bellory/core/theme/app_theme.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/modules/scheduling/domain/usecases/get_clients_by_professional_usecase.dart' show ClientDisplay;
+import 'package:bellory/modules/users/domain/usecases/create_client_usecase.dart';
 import 'package:bellory/modules/users/domain/repositories/user_repository.dart';
 import 'package:bellory/modules/users/domain/usecases/get_clients_by_tenant_usecase.dart';
 
@@ -27,6 +29,7 @@ class _ClientsPageState extends State<ClientsPage> {
   final _sessionManager = GetIt.I<SessionManager>();
   final _getClientsByTenant = GetIt.I<GetClientsByTenantUseCase>();
   final _userRepo = GetIt.I<UserRepository>();
+  final _createClient = GetIt.I<CreateClientUseCase>();
 
   List<ClientDisplay> _allClients = [];
   String _searchQuery = '';
@@ -107,12 +110,163 @@ class _ClientsPageState extends State<ClientsPage> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ClientDetailSheet(
-        clientId: client.id,
-        clientName: client.name,
+        client: client,
         userRepository: _userRepo,
         initials: _initials(client.name),
+        onAgendar: widget.onClientSelected,
       ),
     );
+  }
+
+  Future<void> _openCreateClientSheet() async {
+    var tenantId = _session.tenantId;
+    if (tenantId == null || tenantId.isEmpty) {
+      await _sessionManager.validateSessionForWeb();
+      tenantId = _session.tenantId;
+    }
+    if (tenantId == null || tenantId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Não foi possível identificar o salão.')),
+        );
+      }
+      return;
+    }
+    final tid = tenantId;
+
+    final isProfessionalCreator = widget.onClientSelected != null;
+    final createdByType = isProfessionalCreator ? 'professional' : 'salon';
+
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    bool saving = false;
+
+    String createdByName = isProfessionalCreator ? '' : 'Salão';
+
+    final createdClient = await showModalBottomSheet<ClientDisplay>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            16,
+            24,
+            24 + MediaQuery.viewPaddingOf(ctx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Novo cliente',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(ctx),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                createdByType == 'salon'
+                    ? 'Criado pelo salão'
+                    : 'Criado pelo profissional',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.mutedForeground(ctx),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  hintText: 'Nome do cliente',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  hintText: 'Telefone do cliente',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.borderRadius),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final name = nameController.text.trim();
+                        final phone = phoneController.text.trim();
+                        if (name.isEmpty || phone.isEmpty) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text('Informe nome e telefone.'),
+                            ),
+                          );
+                          return;
+                        }
+                        setModalState(() => saving = true);
+                        try {
+                          if (isProfessionalCreator) {
+                            createdByName = createdByName.trim();
+                            if (createdByName.isEmpty) {
+                              final uid = _session.uid;
+                              if (uid != null) {
+                                final me = await _userRepo.getUser(uid);
+                                createdByName =
+                                    (me['name'] as String?)?.trim() ??
+                                        (_session.email?.split('@').first ?? 'Profissional');
+                              } else {
+                                createdByName =
+                                    (_session.email?.split('@').first ?? 'Profissional');
+                              }
+                            }
+                          }
+
+                          final client = await _createClient.call(
+                            tenantId: tid,
+                            name: name,
+                            phone: phone,
+                            createdByType: createdByType,
+                            createdByName: createdByName,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx, client);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() => saving = false);
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(content: Text('Erro: $e')),
+                            );
+                          }
+                        }
+                      },
+                child: saving
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Salvar cliente'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (createdClient == null) return;
+    await _load();
+    if (mounted) _openClientDetail(createdClient);
   }
 
   @override
@@ -195,9 +349,7 @@ class _ClientsPageState extends State<ClientsPage> {
                   ...clients.map((c) => _ClientTile(
                         name: c.name,
                         initials: _initials(c.name),
-                        onTap: widget.onClientSelected != null
-                            ? () => widget.onClientSelected!(c)
-                            : () => _openClientDetail(c),
+                        onTap: () => _openClientDetail(c),
                       )),
                 const SizedBox(height: 72),
               ],
@@ -209,9 +361,7 @@ class _ClientsPageState extends State<ClientsPage> {
           bottom: 16,
           child: FloatingActionButton(
             heroTag: 'clients_page_fab',
-            onPressed: () {
-              // TODO: abrir tela de novo cliente
-            },
+            onPressed: _openCreateClientSheet,
             backgroundColor: AppColors.primary(context),
             child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
           ),
@@ -301,16 +451,16 @@ class _ClientTile extends StatelessWidget {
 }
 
 class _ClientDetailSheet extends StatelessWidget {
-  final String clientId;
-  final String clientName;
+  final ClientDisplay client;
   final UserRepository userRepository;
   final String initials;
+  final void Function(ClientDisplay client)? onAgendar;
 
   const _ClientDetailSheet({
-    required this.clientId,
-    required this.clientName,
+    required this.client,
     required this.userRepository,
     required this.initials,
+    this.onAgendar,
   });
 
   @override
@@ -328,7 +478,7 @@ class _ClientDetailSheet extends StatelessWidget {
         expand: false,
         builder: (context, scrollController) {
           return FutureBuilder<Map<String, dynamic>>(
-            future: userRepository.getUser(clientId),
+            future: userRepository.getUser(client.id),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
@@ -362,7 +512,7 @@ class _ClientDetailSheet extends StatelessWidget {
                 );
               }
               final data = snapshot.data!;
-              final name = data['name'] as String? ?? clientName;
+              final name = data['name'] as String? ?? client.name;
               final email = data['email'] as String? ?? '';
               final phone = data['phone'] as String? ?? '';
               final address = data['address'] as String? ?? '';
@@ -436,13 +586,27 @@ class _ClientDetailSheet extends StatelessWidget {
                   _DetailRow(
                     icon: Icons.email_outlined,
                     label: 'E-mail',
-                    value: email.isEmpty ? '—' : email,
+                    value: (email.isEmpty || email.contains('@client.local')) ? '—' : email,
                   ),
                   const SizedBox(height: 12),
                   _DetailRow(
                     icon: Icons.phone_outlined,
                     label: 'Telefone',
                     value: phone.isEmpty ? '—' : phone,
+                  ),
+                  const SizedBox(height: 12),
+                  _DetailRow(
+                    icon: Icons.person_outline,
+                    label: 'Criado por',
+                    value: () {
+                      final type = data['createdByType'] as String?;
+                      final createdByName = data['createdByName'] as String? ?? '';
+                      if (type == 'salon') return 'Salão';
+                      if (type == 'professional') {
+                        return createdByName.isNotEmpty ? createdByName : 'Profissional';
+                      }
+                      return '—';
+                    }(),
                   ),
                   if (address.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -459,6 +623,18 @@ class _ClientDetailSheet extends StatelessWidget {
                       label: 'Cadastro',
                       value: createdAtStr,
                     ),
+                  ],
+                  if (onAgendar != null) ...[
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.edit_calendar_outlined),
+                      label: const Text('Agendar'),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onAgendar!(ClientDisplay(id: client.id, name: name));
+                      },
+                    ),
+                    const SizedBox(height: 16),
                   ],
                 ],
               );

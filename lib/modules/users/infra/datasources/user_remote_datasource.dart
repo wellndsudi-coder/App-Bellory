@@ -1,8 +1,42 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 class UserRemoteDataSource {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  /// 🔹 Cria um cliente diretamente em `users` (sem Firebase Auth).
+  /// Retorna o `uid` do documento criado.
+  Future<String> createClient({
+    required String tenantId,
+    required String name,
+    required String phone,
+    required String createdByType,
+    required String createdByName,
+  }) async {
+    final uid = const Uuid().v4();
+    final email = '$uid@client.local';
+
+    final data = <String, dynamic>{
+      'uid': uid,
+      'email': email,
+      'role': 'client',
+      'roles': ['client'],
+      'tenantId': tenantId,
+      'name': name,
+      'phone': phone,
+      'createdAt': FieldValue.serverTimestamp(),
+      'createdByType': createdByType,
+      'createdByName': createdByName,
+    };
+
+    await _firestore.collection('users').doc(uid).set(
+      data,
+      SetOptions(merge: false),
+    );
+
+    return uid;
+  }
 
   /// Salva dados do usuário em onboarding (sem tenantId/role).
   Future<void> saveOnboardingProfile({

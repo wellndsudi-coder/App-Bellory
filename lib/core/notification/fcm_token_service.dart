@@ -1,8 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-/// Salva o token FCM do dispositivo em users/{uid} para permitir
-/// notificações push (ex: reagendamento solicitado pelo profissional).
+/// Registra o token FCM em users/{uid} para as Cloud Functions enviarem push via Firebase Cloud Messaging.
 class FcmTokenService {
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

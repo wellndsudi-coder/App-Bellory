@@ -73,18 +73,12 @@ class GetMonthlyAgendaStatsUseCase {
           professionalId: professionalId,
           weekday: date.weekday,
         );
-        if (avail == null || !avail.isActive || avail.shifts.isEmpty) {
-          result[date] = DayAgendaStats(
-            date: date,
-            appointmentCount: 0,
-            bookedMinutes: 0,
-            capacityMinutes: 0,
-            occupancyPct: 0,
-          );
-          continue;
-        }
-        shifts = avail.shifts;
-        breakTimes = avail.breakTimes;
+        // Se não houver disponibilidade/turnos, ainda assim precisamos
+        // contar os agendamentos do dia (a grade semanal mostra por data).
+        // Capacidade/ocupação ficarão em 0.
+        shifts = (avail == null || !avail.isActive) ? [] : avail.shifts;
+        breakTimes =
+            (avail == null || !avail.isActive || avail.breakTimes.isEmpty) ? [] : avail.breakTimes;
       }
 
       int capacity = 0;

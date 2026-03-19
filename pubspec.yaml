@@ -2,7 +2,7 @@ name: bellory
 description: Bellory SaaS
 publish_to: 'none'
 
-version: 1.0.0+7
+version: 1.0.0+8
 environment:
   sdk: ">=3.3.0 <4.0.0"
 
@@ -30,6 +30,9 @@ dependencies:
   uuid: ^4.4.0
   table_calendar: ^3.0.9
 
+  # Timezone (necessario para notificacoes locais com horarios exatos).
+  timezone: ^0.11.0
+
   # 📊 Gráficos
   fl_chart: ^0.66.0
 
@@ -48,6 +51,8 @@ dependencies:
   package_info_plus: ^8.0.0
   dio: ^5.7.0
   shared_preferences: ^2.3.3
+  flutter_local_notifications: ^21.0.0
+  web: 0.5.1
 
 dev_dependencies:
   flutter_test:

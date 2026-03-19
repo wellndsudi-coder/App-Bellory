@@ -1,0 +1,34 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSalonOwnerOrAdminOfTenant(tid) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (
+          firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role ==
+            'owner'
+          || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role ==
+            'admin'
+        )
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.tenantId ==
+          tid;
+    }
+
+    // Logo do salão do tenant
+    match /tenants/{tenantId}/logo.jpg {
+      // Quem pode ler: normalmente o app logado; mas o download URL também
+      // pode ser usado em telas públicas, então deixamos leitura liberada.
+      allow read: if true;
+
+      // Quem pode escrever: apenas owner/admin do mesmo tenant.
+      allow write: if isSalonOwnerOrAdminOfTenant(tenantId);
+    }
+
+    // Fallback: negar tudo para outros arquivos (evita uploads indevidos).
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

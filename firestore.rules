@@ -44,11 +44,31 @@ service cloud.firestore {
     // Leitura: próprio documento ou outro usuário do mesmo tenant.
     // Para queries (ex.: listar clientes por tenantId), usamos resource.data.tenantId e um único get()
     // do documento do requester, para evitar PERMISSION_DENIED em list/query.
+    function _sameTenantForCreate(requesterUid, tenantId) {
+      let meDoc = get(/databases/$(database)/documents/users/$(requesterUid));
+      return meDoc != null && meDoc.data != null
+          && tenantId != null
+          && meDoc.data.get('tenantId', null) != null
+          && meDoc.data.tenantId == tenantId;
+    }
+
     match /users/{userId} {
       allow read: if request.auth != null
         && (request.auth.uid == userId
             || _sameTenantRead(request.auth.uid));
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || (
+            request.resource.data.get('role', '') == 'client'
+            && request.resource.data.get('tenantId', null) != null
+            && _sameTenantForCreate(
+              request.auth.uid,
+              request.resource.data.get('tenantId', null)
+            )
+          )
+        );
       allow delete: if false;
     }
 

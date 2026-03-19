@@ -79,7 +79,11 @@ GoRouter createAppRouter({GlobalKey<NavigatorState>? navigatorKey}) => GoRouter(
     ),
     GoRoute(
       path: '/admin',
-      builder: (context, state) => const AdminShell(),
+      builder: (context, state) {
+        final tab = state.uri.queryParameters['tab'];
+        final initialPageIndex = tab == 'agenda' ? 1 : 0;
+        return AdminShell(initialPageIndex: initialPageIndex);
+      },
       routes: [
         GoRoute(
           path: 'professional-availability/:professionalId',

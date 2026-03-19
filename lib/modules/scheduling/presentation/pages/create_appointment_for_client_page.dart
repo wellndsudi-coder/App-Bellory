@@ -22,6 +22,7 @@ import '../widgets/time_grid.dart';
 import '../widgets/schedule_summary.dart';
 import '../widgets/schedule_loading_skeleton.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
+import 'package:bellory/core/notifications/appointment_local_reminders_refresh.dart';
 
 /// Profissional cria agendamento para um cliente específico.
 class CreateAppointmentForClientPage extends StatefulWidget {
@@ -154,6 +155,7 @@ class _CreateAppointmentForClientPageState
         initiatedBy: 'professional',
       );
       await _createUseCase(appointment);
+      await refreshLocalAppointmentRemindersAfterChange();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Agendamento criado para ${widget.clientName}')),

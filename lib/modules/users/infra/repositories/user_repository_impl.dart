@@ -34,6 +34,25 @@ class UserRepositoryImpl implements UserRepository {
   }
 
   @override
+  Future<ClientDisplay> createClient({
+    required String tenantId,
+    required String name,
+    required String phone,
+    required String createdByType,
+    required String createdByName,
+  }) async {
+    final uid = await remote.createClient(
+      tenantId: tenantId,
+      name: name,
+      phone: phone,
+      createdByType: createdByType,
+      createdByName: createdByName,
+    );
+
+    return ClientDisplay(id: uid, name: name);
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> getUsersByTenantAndRoleRaw({
     required String tenantId,
     required String role,

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
@@ -10,6 +10,7 @@ import 'package:bellory/modules/booking_intelligence/domain/repositories/waiting
 import 'package:bellory/modules/booking_intelligence/domain/usecases/confirm_waiting_list_slot_usecase.dart';
 import 'package:bellory/modules/services/domain/repositories/service_repository.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
+import 'package:bellory/core/notifications/appointment_local_reminders_refresh.dart';
 
 /// Client UI: shows waiting list entries with offered slots that the client can confirm.
 class ClientOfferedSlotsSection extends StatefulWidget {
@@ -70,6 +71,7 @@ class _ClientOfferedSlotsSectionState extends State<ClientOfferedSlotsSection> {
     setState(() => _confirmingId = entry.id);
     try {
       await _confirmUseCase(entry: entry, tenantId: tenantId);
+      await refreshLocalAppointmentRemindersAfterChange();
       if (!mounted) return;
       await _load();
       if (!mounted) return;

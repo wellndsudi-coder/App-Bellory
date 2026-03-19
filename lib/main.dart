@@ -18,40 +18,54 @@ import 'package:bellory/core/utils/app_check_web_stub.dart'
     as app_check_web;
 import 'package:bellory/injection/injection.dart';
 import 'package:bellory/debug_agent_log.dart';
+import 'package:bellory/core/notifications/local_appointment_notifications_service.dart';
+import 'package:bellory/core/session/tenant_session.dart';
 import 'firebase_options.dart';
+import 'package:bellory/core/notification/fcm_navigation.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 }
 
-void _setupFcmForegroundHandler() {
+void _setupFcmHandlers(GoRouter router) {
+  // Foreground: ao receber notificação, navegar se tiver data (screen / eventType).
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
     if (message.notification != null) {
-      debugPrint('FCM: ${message.notification?.title} - ${message.notification?.body}');
+      debugPrint(
+        'FCM: ${message.notification?.title} - ${message.notification?.body}',
+      );
+    }
+    if (message.data.isNotEmpty) {
+      routeFromFcmData(router, Map<String, dynamic>.from(message.data));
+    }
+
+    // Também mostramos uma notificação local quando o app está em foreground.
+    // Assim o usuário vê mesmo sem depender do sistema renderizar.
+    final n = message.notification;
+    if (n != null && n.title != null && n.body != null && n.title!.isNotEmpty) {
+      try {
+        getIt<LocalAppointmentNotificationsService>().showImmediate(
+              title: n.title ?? '',
+              body: n.body ?? '',
+              payload: message.data['appointmentId']?.toString(),
+            );
+      } catch (_) {}
     }
   });
-}
 
-bool _isRescheduleNotification(RemoteMessage message) {
-  return message.data['type'] == 'reschedule_requested';
-}
-
-void _setupFcmNotificationTapHandler(GoRouter router) {
+  // Usuário tocou na notificação (app em background).
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-    if (_isRescheduleNotification(message)) {
-      router.go('/client', extra: 2);
+    if (message.data.isNotEmpty) {
+      routeFromFcmData(router, Map<String, dynamic>.from(message.data));
     }
   });
 
+  // App aberto a partir da notificação (estava encerrado).
   FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? message) {
-    if (message != null && _isRescheduleNotification(message)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        router.go('/client', extra: 2);
-      });
+    if (message != null && message.data.isNotEmpty) {
+      routeFromFcmData(router, Map<String, dynamic>.from(message.data));
     }
-  }).catchError((Object _) {
-    // Evita exceção não tratada na inicialização (ex.: FCM indisponível)
   });
 }
 
@@ -118,25 +132,53 @@ void main() async {
     );
   }
 
+  final navigatorKey = GlobalKey<NavigatorState>();
+
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-  _setupFcmForegroundHandler();
 
   await initializeDateFormatting('pt_BR');
 
   await setupInjection();
 
+  // Garante que o channel existe mesmo antes do agendamento local.
+  try {
+    await getIt<LocalAppointmentNotificationsService>().ensureInitialized();
+  } catch (_) {}
+
   await getIt<PlatformBrandingService>().load();
 
-  final navigatorKey = GlobalKey<NavigatorState>();
   final router = createAppRouter(navigatorKey: navigatorKey);
-  _setupFcmNotificationTapHandler(router);
+  _setupFcmHandlers(router);
   runApp(BelloryApp(router: router));
 
   // Verificação automática de atualização (após primeira frame).
-  WidgetsBinding.instance.addPostFrameCallback((_) {
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
     final context = navigatorKey.currentContext;
     if (context != null) {
       checkForUpdate(context);
+    }
+
+    // Notificacoes locais: agendar proximos avisos + mostrar popup de novidades.
+    try {
+      final session = getIt<TenantSession>();
+      if (session.tenantId != null && session.isLogged) {
+        final localNotif = getIt<LocalAppointmentNotificationsService>();
+        const horizon = Duration(hours: 26);
+
+        await localNotif.scheduleUpcomingAppointments(
+          session: session,
+          horizon: horizon,
+        );
+
+        await localNotif.showNewAppointmentsPopup(
+          session: session,
+          navigatorKey: navigatorKey,
+          horizon: horizon,
+        );
+      }
+    } catch (e, st) {
+      debugPrint('Local notifications init failed: $e');
+      debugPrint('$st');
     }
   });
 }

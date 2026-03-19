@@ -20,6 +20,7 @@ import 'package:bellory/modules/scheduling/presentation/widgets/base_service_sel
 import 'package:bellory/modules/scheduling/presentation/widgets/addon_selector.dart';
 import 'package:intl/intl.dart';
 import 'package:bellory/shared/widgets/app_button.dart';
+import 'package:bellory/core/notifications/appointment_local_reminders_refresh.dart';
 
 /// Sheet para criar agendamento direto na agenda: cliente + serviço, sem trocar de página.
 class AgendaCreateAppointmentSheet extends StatefulWidget {
@@ -178,6 +179,7 @@ class _AgendaCreateAppointmentSheetState
       );
 
       await _createUseCase(appointment);
+      await refreshLocalAppointmentRemindersAfterChange();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Agendamento criado para ${client.name}')),

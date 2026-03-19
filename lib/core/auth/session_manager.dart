@@ -6,6 +6,7 @@ import 'package:bellory/modules/auth/infra/datasources/auth_remote_datasource.da
 import 'package:bellory/modules/professionals/infra/datasources/professional_remote_datasource.dart';
 import 'package:bellory/modules/tenant/infra/datasources/tenant_remote_datasource.dart';
 import 'package:bellory/modules/users/infra/datasources/user_remote_datasource.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
 
 /// Manages session lifecycle: validation, token refresh, logout.
 class SessionManager {
@@ -17,6 +18,7 @@ class SessionManager {
   final UserRemoteDataSource _userRemote;
   final TenantRemoteDataSource _tenantRemote;
   final ProfessionalRemoteDataSource _professionalRemote;
+  final UserPushIntegration _userPushIntegration;
 
   SessionManager({
     required TokenManager tokenManager,
@@ -27,6 +29,7 @@ class SessionManager {
     required UserRemoteDataSource userRemote,
     required TenantRemoteDataSource tenantRemote,
     required ProfessionalRemoteDataSource professionalRemote,
+    required UserPushIntegration userPushIntegration,
   })  : _tokenManager = tokenManager,
         _authApi = authApi,
         _tenantSession = tenantSession,
@@ -34,7 +37,8 @@ class SessionManager {
         _authRemote = authRemote,
         _userRemote = userRemote,
         _tenantRemote = tenantRemote,
-        _professionalRemote = professionalRemote;
+        _professionalRemote = professionalRemote,
+        _userPushIntegration = userPushIntegration;
 
   bool get isLoggedIn => _authState.isAuthenticated;
 
@@ -226,6 +230,12 @@ class SessionManager {
   Future<void> logout() => _performLogout();
 
   Future<void> _performLogout() async {
+    final uid = _authRemote.currentUser?.uid ?? _tenantSession.uid;
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        await _userPushIntegration.onSignedOut(uid);
+      } catch (_) {}
+    }
     await _tokenManager.clearTokens();
     _tenantSession.clear();
     await _authRemote.signOut();

@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:bellory/core/notification/fcm_token_service.dart';
+import 'package:bellory/core/notification/user_push_integration.dart';
 import 'package:bellory/core/storage/owner_notifications_preference.dart';
 import 'package:bellory/core/theme/app_colors.dart';
 import 'package:bellory/core/theme/app_theme.dart';
@@ -18,7 +18,7 @@ class NotificationsSettingsPage extends StatefulWidget {
 
 class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
   final _pref = getIt<OwnerNotificationsPreference>();
-  final _fcm = getIt<FcmTokenService>();
+  final _push = getIt<UserPushIntegration>();
 
   bool _pushEnabled = true;
   bool _loading = true;
@@ -57,11 +57,11 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
 
     try {
       if (value) {
-        await _fcm.registerToken(uid);
+        await _push.onSignedIn(uid);
         await _pref.setPushEnabled(true);
       } else {
         try {
-          await _fcm.clearToken(uid);
+          await _push.onSignedOut(uid);
         } catch (_) {
           // Doc pode não existir; preferência é salva mesmo assim
         }

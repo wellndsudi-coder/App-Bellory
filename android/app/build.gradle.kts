@@ -25,6 +25,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -59,6 +60,18 @@ android {
             isShrinkResources = false
         }
     }
+}
+
+// Remove dependência do SafetyNet que está gerando o aviso no Play Console.
+// O app utiliza App Check via Play Integrity (ou reCAPTCHA no web).
+configurations.all {
+    exclude(group = "com.google.android.gms", module = "play-services-safetynet")
+    exclude(group = "com.google.firebase", module = "firebase-appcheck-safetynet")
+}
+
+dependencies {
+    // Requisito do flutter_local_notifications para habilitar core library desugaring.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

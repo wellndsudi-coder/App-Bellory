@@ -6,6 +6,16 @@ abstract class UserRepository {
   Future<List<Map<String, dynamic>>> getUsersByIds(
       List<String> ids);
 
+  /// Cria um cliente (user doc na coleção `users`) no tenant atual.
+  /// Retorna um [ClientDisplay] para uso na UI.
+  Future<ClientDisplay> createClient({
+    required String tenantId,
+    required String name,
+    required String phone,
+    required String createdByType,
+    required String createdByName,
+  });
+
   Future<List<Map<String, dynamic>>> getUsersByTenantAndRoleRaw({
     required String tenantId,
     required String role,

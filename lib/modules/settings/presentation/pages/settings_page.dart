@@ -8,14 +8,9 @@ import 'package:bellory/modules/settings/presentation/pages/operating_hours_page
 import 'package:bellory/modules/settings/presentation/widgets/settings_list_item.dart';
 import 'package:bellory/modules/settings/presentation/widgets/settings_section.dart';
 
-class SettingsPage extends StatefulWidget {
+class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
-  @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends State<SettingsPage> {
   static const String _appVersion = '1.0.0';
 
   @override
@@ -26,8 +21,8 @@ class _SettingsPageState extends State<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingsSection(
-              label: 'Salão',
-              children: [
+            label: 'Salão',
+            children: [
               SettingsListItem(
                 icon: Icons.business,
                 title: 'Dados do salão',
@@ -42,8 +37,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 12),
               SettingsListItem(
                 icon: Icons.access_time,
-                title: 'Horário de funcionamento',
-                subtitle: 'Dias e horários de atendimento',
+                title: 'Horário e agendamentos',
+                subtitle: 'Dias de atendimento e confirmação automática ou pelo profissional',
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -63,14 +58,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ),
-              ],
-            ),
+            ],
+          ),
 
-            const SizedBox(height: 24),
+          const SizedBox(height: 24),
 
-            SettingsSection(
-              label: 'Conta',
-              children: [
+          SettingsSection(
+            label: 'Conta',
+            children: [
               SettingsListItem(
                 icon: Icons.notifications_outlined,
                 title: 'Notificações',
@@ -93,14 +88,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   );
                 },
               ),
-              ],
-            ),
+            ],
+          ),
 
-            const SizedBox(height: 24),
+          const SizedBox(height: 24),
 
-            SettingsSection(
-              label: 'Sobre',
-              children: [
+          SettingsSection(
+            label: 'Sobre',
+            children: [
               SettingsListItem(
                 icon: Icons.privacy_tip_outlined,
                 title: 'Política de privacidade',
@@ -140,8 +135,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   );
                 },
               ),
-              ],
-            ),
+            ],
+          ),
 
           const SizedBox(height: 32),
         ],
@@ -149,4 +144,3 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 }
-
